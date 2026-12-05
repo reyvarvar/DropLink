@@ -11,7 +11,6 @@ import java.awt.datatransfer.*;
 import java.awt.event.*;
 import java.io.*;
 import java.net.*;
-import java.net.http.*;
 import java.nio.file.*;
 import java.time.*;
 import java.time.format.DateTimeFormatter;
@@ -34,6 +33,7 @@ public final class MainFrame extends JFrame {
     private final CardLayout cards=new CardLayout();
     private final JPanel pages=new JPanel(cards);
     private final JLabel status=new JLabel("Siap"), summary=new JLabel(), receive=new JLabel();
+    private final JLabel diagnostic=new JLabel("Mulai sesi untuk menguji alamat laptop.");
     private final JComboBox<Adapter> adapters=new JComboBox<>();
     private final JTextField device=new JTextField(settings.device(),20), folder=new JTextField(settings.folder().toString(),30);
     private final JSpinner port=number(settings.port(),1,65535), limit=number((int)Math.max(1,settings.limit()>>20),1,1048576),
@@ -91,7 +91,7 @@ public final class MainFrame extends JFrame {
         add(bar,BorderLayout.NORTH);add(pages);
         status.putClientProperty("html.disable",true); status.setOpaque(true); status.setBackground(Color.WHITE);
         status.setForeground(StudioStyle.MUTED);status.setBorder(BorderFactory.createEmptyBorder(8,18,8,18)); add(status,BorderLayout.SOUTH);
-        networks(); home(); pages.add(new PeerPanel(manager,() -> settings.folder()),"Laptop lain"); send(); receive(); clipboardPage(); history(); settings();
+        perform(this::networks); home(); pages.add(new PeerPanel(manager,() -> settings.folder()),"Laptop lain"); send(); receive(); clipboardPage(); history(); settings();
         key("control O",this::choose); key("control L",this::copyLink);
         addWindowListener(new WindowAdapter(){public void windowClosing(WindowEvent e){
             if (stop()) {timer.stop(); dispose();}
@@ -195,26 +195,33 @@ public final class MainFrame extends JFrame {
         addConnectionCard(p,false);
         row(p,button("Buka di browser laptop",() -> Desktop.getDesktop().browse(URI.create(url()))));
         row(p,summary); row(p,new JLabel("Transfer aktif")); p.add(homeTransfers);
-        row(p,button("Test Local Server",this::selfTest));
+        row(p,button("Test Local Server",this::selfTest));row(p,diagnostic);
         row(p,new JLabel("Jika HP sulit terhubung, periksa IP, izin firewall Java dan isolasi klien Wi-Fi. Coba hotspot."));
         row(p,new JLabel("Gunakan jaringan tepercaya. Transfer memakai HTTP tanpa enkripsi."));
     }
-    private void selfTest() throws Exception {
-        URI uri=URI.create(url()+"/api/status");
-        HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build()
-            .sendAsync(HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(5)).GET().build(),HttpResponse.BodyHandlers.ofString())
-            .whenComplete((r,e) -> SwingUtilities.invokeLater(() -> message(e==null && r.statusCode()==200 ?
-                "Tes HTTP lokal berhasil. Uji koneksi HP dengan membuka link." : "Tes HTTP lokal gagal.")));
-    }
-    private void networks() {
-        perform(() -> {
-            adapters.removeAllItems();
-            for(Adapter a:NetworkUtils.adapters()) {
-                adapters.addItem(a);
-                if(a.ip().equals(settings.address())) adapters.setSelectedItem(a);
+    private void selfTest() throws IOException {
+        if(server==null) throw new IOException("Mulai sesi terlebih dahulu.");
+        LocalServer target=server;
+        diagnostic.setText("Menguji "+target.url()+" dari laptop…");
+        new SwingWorker<String,Void>(){
+            protected String doInBackground() {
+                try { return target.testConnection(); }
+                catch(IOException e) { return e.getMessage(); }
             }
-            if(adapters.getItemCount()==0) message("Sambungkan Wi-Fi atau hotspot, lalu segarkan jaringan.");
-        });
+            protected void done() {
+                if(server==target) perform(() -> {String result=get();diagnostic.setText(result);message(result);});
+            }
+        }.execute();
+    }
+    private void networks() throws SocketException {
+        Adapter previous=(Adapter)adapters.getSelectedItem();
+        List<Adapter> current=NetworkUtils.adapters();
+        String preferred=previous==null ? settings.address() : previous.ip();
+        Adapter selected=NetworkUtils.select(current,preferred,previous==null ? "" : previous.name());
+        adapters.removeAllItems();
+        for(Adapter adapter:current) adapters.addItem(adapter);
+        adapters.setSelectedItem(selected);
+        if(selected==null) message("Sambungkan Wi-Fi atau hotspot, lalu segarkan jaringan.");
     }
     private String url() {
         if(server==null) throw new IllegalStateException("Mulai sesi sharing terlebih dahulu.");
@@ -224,15 +231,16 @@ public final class MainFrame extends JFrame {
     private void copyLink() { copy(url()); }
     private void start() throws IOException {
         if(server!=null) { message("Sesi sudah aktif."); return; }
+        networks();
         Adapter a=(Adapter)adapters.getSelectedItem();
         if(a==null) throw new IOException("Jaringan lokal belum tersedia.");
         Settings s=new Settings(settings.device(),a.ip(),settings.port(),settings.folder(),settings.code(),settings.uploads(),settings.downloads(),settings.limit(),settings.concurrent());
-        server=new LocalServer(manager,s); update(); message("Sesi aktif di "+a.name());
+        server=new LocalServer(manager,s); update(); message("Sesi aktif di "+a.name()); selfTest();
     }
     private boolean stop() {
         if(server!=null && !manager.active().isEmpty() && !confirm("Hentikan sesi dan batalkan transfer aktif?")) return false;
         sessionGeneration++;
-        if(server!=null) { server.close(); server=null; manager.clear(); refreshFiles(); shared.setText(""); draft.setText(""); update(); message("Sesi dihentikan."); }
+        if(server!=null) { server.close(); server=null; diagnostic.setText("Mulai sesi untuk menguji alamat laptop."); manager.clear(); refreshFiles(); shared.setText(""); draft.setText(""); update(); message("Sesi dihentikan."); }
         return true;
     }
     private boolean confirm(String msg) {return JOptionPane.showConfirmDialog(this,msg,"DropLink",JOptionPane.YES_NO_OPTION)==JOptionPane.YES_OPTION;}
