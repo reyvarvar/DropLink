@@ -1,5 +1,6 @@
 import droplink.model.*;
 import droplink.network.LocalServer;
+import droplink.network.NetworkUtils;
 import droplink.network.DesktopClient;
 import droplink.service.TransferManager;
 import droplink.storage.LocalStorage;
@@ -58,7 +59,7 @@ public final class DropLinkTest {
         root=Files.createTempDirectory("droplink-test");dest=root.resolve("received");
         storage=new LocalStorage(root.resolve("data"));manager=new TransferManager(storage);
         try {
-            persistence();network();files();desktopClient(); interruption(); permissions();
+            persistence();offlineLan();network();files();desktopClient(); interruption(); permissions();
             System.out.println(count+" lulus, 0 gagal");
         } finally {
             if(server!=null) server.close();
@@ -76,6 +77,22 @@ public final class DropLinkTest {
             check("port alternatif",URI.create(server.url()).getPort()!=used.getLocalPort());
         }
         check("folder tujuan",Files.isDirectory(dest));
+    }
+    private void offlineLan() throws Exception {
+        var wifi=new NetworkUtils.Adapter("Wi-Fi","192.168.1.17");
+        var ethernet=new NetworkUtils.Adapter("Ethernet","10.0.0.2");
+        var adapters=List.of(ethernet,wifi);
+        check("ikuti IPv4 baru pada Wi-Fi yang dipilih",NetworkUtils.select(adapters,"10.213.6.24","Wi-Fi").equals(wifi));
+        check("pertahankan IPv4 yang dipilih",NetworkUtils.select(adapters,wifi.ip(),"").equals(wifi));
+        check("tidak ada adapter setelah jaringan dilepas",NetworkUtils.select(List.of(),wifi.ip(),"Wi-Fi")==null);
+        ProxySelector saved=ProxySelector.getDefault();
+        try {
+            ProxySelector.setDefault(new ProxySelector(){
+                public List<Proxy> select(URI uri) { throw new AssertionError("Self-test LAN memakai proksi"); }
+                public void connectFailed(URI uri,SocketAddress sa,IOException failure) { throw new AssertionError(failure); }
+            });
+            check("tes HTTP lokal langsung saat proksi tidak tersedia",server.testConnection().startsWith("Tes lokal berhasil"));
+        } finally {ProxySelector.setDefault(saved);}
     }
     private void network() throws Exception {
         check("HTML lokal",get("/").body().contains("DropLink"));

@@ -72,6 +72,26 @@ public final class LocalServer implements AutoCloseable {
     }
     public String code() { return code; }
     public String url() { return "http://"+server.getAddress().getAddress().getHostAddress()+":"+server.getAddress().getPort(); }
+    /** Probe the actual advertised LAN listener directly, including on networks without a gateway. */
+    public String testConnection() throws IOException {
+        InetAddress ip=server.getAddress().getAddress();
+        NetworkInterface nic=NetworkInterface.getByInetAddress(ip);
+        if(nic==null || !nic.isUp())
+            throw new IOException("Alamat "+ip.getHostAddress()+" sudah tidak aktif. Akhiri sesi dan pilih file kembali setelah tersambung ke Wi-Fi router.");
+        var connection=(HttpURLConnection) URI.create(url()+"/api/status").toURL().openConnection(Proxy.NO_PROXY);
+        connection.setInstanceFollowRedirects(false);
+        connection.setUseCaches(false);
+        connection.setConnectTimeout(3000);
+        connection.setReadTimeout(3000);
+        try {
+            int status=connection.getResponseCode();
+            if(status!=200 || !"DropLink".equals(connection.getHeaderField("X-DropLink-Server")))
+                throw new IOException("Respons dari "+url()+" tidak sesuai (HTTP "+status+"). Periksa alamat jaringan.");
+            return "Tes lokal berhasil di "+nic.getDisplayName()+" ("+ip.getHostAddress()+").";
+        } catch(SocketTimeoutException | ConnectException e) {
+            throw new IOException("Laptop gagal menghubungi "+url()+". Periksa IPv4 Wi-Fi di Pengaturan, lalu mulai ulang sesi.",e);
+        } finally {connection.disconnect();}
+    }
     public void close() {
         synchronized (this) { running = false; clipboard = ""; }
         sessions.clear();
@@ -138,6 +158,7 @@ public final class LocalServer implements AutoCloseable {
                 reply(x,200,"text/plain",body.toString());
             }
             case "/api/status" -> {
+                x.getResponseHeaders().set("X-DropLink-Server","DropLink");
                 if ("1".equals(x.getRequestHeaders().getFirst("X-DropLink-Browser"))) {
                     browserSeen=System.nanoTime();
                     if(allowed) pairedBrowserSeen=browserSeen;
