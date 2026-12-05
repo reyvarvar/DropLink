@@ -2,6 +2,8 @@
 
 **Drop. Connect. Transfer.** Kirim file, foto, video, dan teks antara laptop dan browser HP melalui Wi-Fi atau hotspot yang sama. Laptop menjalankan aplikasi Swing dan server HTTP. Semua aset web disajikan dari laptop. Kedua perangkat bisa digunakan tanpa internet.
 
+**[Unduh DropLink.jar](https://github.com/reyvarvar/DropLink/raw/refs/heads/main/dist/DropLink.jar)** lalu jalankan `java -jar DropLink.jar` dari folder unduhan dengan Java 17 atau lebih baru.
+
 ## Menjalankan aplikasi
 
 Gunakan **JDK 17 atau lebih baru** dengan modul `java.desktop` dan `jdk.httpserver`. Jalankan perintah dari direktori proyek. Aplikasi desktop membutuhkan sesi grafis.
