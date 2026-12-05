@@ -1,10 +1,11 @@
-package droplink.model;
+package droplink.pbo;
 
 import java.io.*;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.UUID;
 
+/** Satu objek menyimpan progres dan status satu pengiriman atau penerimaan file. */
 public abstract class Transfer {
     public enum Status { Pending, Connecting, Transferring, Completed, Failed, Cancelled }
     public final UUID id = UUID.randomUUID();
@@ -24,6 +25,7 @@ public abstract class Transfer {
         this.disconnect = disconnect;
     }
 
+    // Subclass menentukan arah yang ditampilkan di GUI dan disimpan ke riwayat.
     public abstract String direction();
     public long bytes() { return bytes; }
     public Status status() { return status; }
@@ -34,9 +36,15 @@ public abstract class Transfer {
     public void check() throws IOException {
         if (status == Status.Cancelled) throw new InterruptedIOException("Transfer dibatalkan");
     }
-    public synchronized void begin() throws IOException { check(); status = Status.Connecting; }
+    public synchronized void begin() throws IOException {
+        check();
+        status = Status.Connecting;
+    }
     public void copy(InputStream in, OutputStream out, long expected, long limit) throws IOException {
-        synchronized (this) { check(); status = Status.Transferring; }
+        synchronized (this) {
+            check();
+            status = Status.Transferring;
+        }
         byte[] buffer = new byte[65536];
         long count = 0;
         int n;

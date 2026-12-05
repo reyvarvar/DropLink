@@ -1,6 +1,6 @@
 package droplink;
 
-import droplink.ui.MainFrame;
+import droplink.gui.MainFrame;
 import javax.swing.*;
 import java.awt.*;
 

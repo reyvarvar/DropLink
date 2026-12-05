@@ -1,10 +1,10 @@
-import droplink.model.*;
-import droplink.network.LocalServer;
-import droplink.network.NetworkUtils;
-import droplink.network.DesktopClient;
-import droplink.service.TransferManager;
-import droplink.storage.LocalStorage;
-import droplink.storage.LocalStorage.Settings;
+import droplink.pbo.*;
+import droplink.jaringan.LocalServer;
+import droplink.jaringan.NetworkUtils;
+import droplink.jaringan.DesktopClient;
+import droplink.koleksi.TransferManager;
+import droplink.io.LocalStorage;
+import droplink.io.LocalStorage.Settings;
 import java.io.*;
 import java.net.*;
 import java.net.http.*;

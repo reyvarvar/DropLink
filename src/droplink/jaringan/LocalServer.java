@@ -1,10 +1,11 @@
-package droplink.network;
+package droplink.jaringan;
 
 import com.sun.net.httpserver.*;
-import droplink.model.*;
-import droplink.service.TransferManager;
-import droplink.service.TransferManager.Shared;
-import droplink.storage.LocalStorage.Settings;
+import droplink.pbo.*;
+import droplink.koleksi.TransferManager;
+import droplink.teks.FileNames;
+import droplink.koleksi.TransferManager.Shared;
+import droplink.io.LocalStorage.Settings;
 import java.io.*;
 import java.net.*;
 import java.nio.file.*;
@@ -234,7 +235,7 @@ public final class LocalServer implements AutoCloseable {
     private void upload(HttpExchange x) throws IOException {
         String raw = x.getRequestHeaders().getFirst("X-File-Name");
         if (raw == null) throw new Problem(400,"Nama file diperlukan");
-        String name = TransferManager.validate(URLDecoder.decode(raw,UTF_8));
+        String name = FileNames.validate(URLDecoder.decode(raw,UTF_8));
         String header = x.getRequestHeaders().getFirst("Content-Length");
         long length = header==null ? -1 : Long.parseLong(header);
         if (length>settings.limit()) throw new Problem(413,"File melebihi batas ukuran");
@@ -302,7 +303,7 @@ public final class LocalServer implements AutoCloseable {
                 for (Shared f : files) {
                     String base = f.name().replaceAll("[\\\\/:\\p{Cntrl}]","_");
                     String entry = base;
-                    for (int i=1; !names.add(entry.toLowerCase(Locale.ROOT)); i++) entry = TransferManager.numbered(base,i);
+                    for (int i=1; !names.add(entry.toLowerCase(Locale.ROOT)); i++) entry = FileNames.numbered(base,i);
                     zip.putNextEntry(new ZipEntry(entry));
                     stream(f,t,zip);
                     zip.closeEntry();

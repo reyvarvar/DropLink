@@ -4,6 +4,8 @@
 
 **[Unduh DropLink.jar](https://github.com/reyvarvar/DropLink/raw/refs/heads/main/dist/DropLink.jar)** lalu jalankan `java -jar DropLink.jar` dari folder unduhan dengan Java 17 atau lebih baru.
 
+Untuk presentasi PBO, buka [peta materi RPS dan alur satu transfer](#peta-materi-rps).
+
 ## Menjalankan aplikasi
 
 Gunakan **JDK 17 atau lebih baru** dengan modul `java.desktop` dan `jdk.httpserver`. Jalankan perintah dari direktori proyek. Aplikasi desktop membutuhkan sesi grafis.
@@ -81,18 +83,43 @@ Gunakan jaringan tepercaya. HTTP lokal membawa file, kode, cookie sesi, dan teks
 
 Server mengalirkan file dengan buffer 64 KiB dan membatasi jumlah transfer aktif. Unggahan dimatikan secara default. File unggahan menjalani validasi nama dan batas byte, ditulis ke file sementara, lalu dipindahkan setelah lengkap. Duplikat memperoleh nama baru. File unduhan berasal dari daftar pilihan desktop dan dikirim sebagai attachment. Pengaturan dan riwayat berada di `~/.droplink`. Aplikasi mendukung file individual dan ZIP dari pilihan file. Koneksi menggunakan alamat atau salin link.
 
-## Struktur dan PBO
+## Peta materi RPS
+
+Contoh untuk responsi: **satu file dikirim dari HP ke laptop**. Buka tab **Terima** di laptop, izinkan kiriman, lalu unggah satu file dari HP. Setelah namanya muncul di laptop, telusuri tiga bagian kode berikut.
+
+1. **Objek apa yang dibuat?** Di `LocalServer.upload()`, temukan `Transfer t = new IncomingTransfer(name,length,x::close)`. Satu permintaan unggah menghasilkan satu objek. `Transfer` adalah tipe variabelnya dan `IncomingTransfer` adalah kelas objek yang dibuat. [LocalServer.java](src/droplink/jaringan/LocalServer.java)
+2. **Siapa yang menjaga progres?** Di `Transfer.copy()`, setiap kali sejumlah byte berhasil ditulis, objek menambah `bytes`. GUI membaca progres lewat `bytes()`. Setelah file sementara berhasil dipindahkan ke nama akhirnya, server memanggil `complete()` untuk mencatat lokasi dan status akhir. [Transfer.java](src/droplink/pbo/Transfer.java)
+3. **Mengapa riwayat menampilkan Received?** `TransferManager.finish(t)` meneruskan objek ke `LocalStorage.record(Transfer t)`. Saat kode riwayat memanggil `t.direction()`, Java menjalankan implementasi milik objek tersebut. Coba unduh file dari laptop ke HP. Kode riwayat yang sama kini mencatat `Sent` karena server membuat `OutgoingTransfer`. [IncomingTransfer.java](src/droplink/pbo/IncomingTransfer.java) · [OutgoingTransfer.java](src/droplink/pbo/OutgoingTransfer.java) · [LocalStorage.java](src/droplink/io/LocalStorage.java)
+
+### Struktur source
 
 ```text
 src/droplink/
-  Main.java
-  model/      Transfer, IncomingTransfer, OutgoingTransfer
-  service/    TransferManager
-  network/    LocalServer, NetworkUtils, DesktopClient
-  storage/    LocalStorage
-  ui/         MainFrame, TransferPanel, PeerPanel
-resources/web/  index.html, style.css, app.js
-tests/          DropLinkTest.java
+  Main.java       Titik masuk aplikasi desktop
+  pbo/            Kelas abstrak Transfer dan dua subclass untuk arah transfer
+  teks/           FileNames untuk validasi dan pengolahan String
+  koleksi/        TransferManager untuk daftar file dan kumpulan transfer aktif
+  io/             LocalStorage untuk pengaturan dan riwayat
+  gui/            Jendela Swing, panel transfer, QR, dan aksi pengguna
+  jaringan/       Server HTTP, klien laptop, dan pemilihan jaringan
+tests/            DropLinkTest.java untuk pengujian dengan assertion
+resources/web/    Halaman yang dibuka oleh browser HP
 ```
 
-Kelas abstrak `Transfer` mengelola siklus hidup, jumlah byte, dan waktu secara terenkapsulasi. Kedua subclass menentukan arah transfer. `TransferManager` mengelola keduanya melalui tipe dasar yang sama. `LocalServer` menangani sesi, izin, streaming dan ZIP pada executor terbatas. `MainFrame` menggunakan CardLayout dan membaca progres pada event dispatch thread.
+### Materi per pertemuan
+
+| Pertemuan | Materi RPS | Contoh yang bisa ditunjukkan saat demo |
+|---|---|---|
+| 1 | OOP Introduction | Satu objek transfer menggabungkan data dan perilaku. Ia menyimpan jumlah byte dan menghitung kecepatan lewat `speed()`. [Transfer](src/droplink/pbo/Transfer.java) |
+| 2 | Class & Object | Bandingkan deklarasi kelas `IncomingTransfer` dengan pemanggilan konstruktornya di `upload()`. Unggah dua file untuk menjelaskan mengapa masing-masing punya ID dan progres sendiri. [IncomingTransfer](src/droplink/pbo/IncomingTransfer.java) · [LocalServer](src/droplink/jaringan/LocalServer.java) |
+| 3 | Java Variables | Di `copy()`, `int n` adalah jumlah byte yang baru dibaca, sedangkan field `long bytes` menyimpan akumulasi pada objek. Tipe `long` mengakomodasi ukuran di atas batas `int`. [Transfer](src/droplink/pbo/Transfer.java) |
+| 4 | Inheritance | `IncomingTransfer extends Transfer` mewarisi `copy()` dan `complete()`. Konstruktornya memanggil `super(...)` untuk mengisi data dasar transfer. [IncomingTransfer](src/droplink/pbo/IncomingTransfer.java) |
+| 5 | Encapsulation | Field `status` bersifat `private`. Pemanggil membaca lewat `status()`. Metode `complete()` memeriksa pembatalan sebelum menetapkan status selesai. [Transfer](src/droplink/pbo/Transfer.java) |
+| 6 | Polymorphism | Di `record(Transfer t)`, panggilan `t.direction()` menghasilkan `Received` atau `Sent` sesuai objek saat program berjalan. [LocalStorage](src/droplink/io/LocalStorage.java) |
+| 7 | Abstraction | Kelas abstrak `Transfer` menyediakan implementasi streaming bersama dan mendeklarasikan `abstract String direction()`. Setiap subclass konkret harus menyediakan arah transfer. [Transfer](src/droplink/pbo/Transfer.java) |
+| 8 | String | Jika `Laporan.pdf` sudah ada, `numbered("Laporan.pdf", 1)` mencari titik terakhir dengan `lastIndexOf` dan menyusun `Laporan (1).pdf` dengan `substring`. [FileNames](src/droplink/teks/FileNames.java) |
+| 9 | Generics & Collections | `Map<UUID, Transfer>` mengikat ID dengan objek transfer aktif. `active()` mengembalikan `List<Transfer>` untuk dibaca GUI tanpa membuka map untuk diubah dari luar. [TransferManager](src/droplink/koleksi/TransferManager.java) |
+| 10 | Exceptions & Assertions | `FileNames.validate()` melempar `IllegalArgumentException` untuk nama yang tidak valid. Pengujian mengirim nama berbahaya dan menggunakan `assert ok : label` untuk memeriksa respons HTTP 400. Jalankan dengan `-ea`. [FileNames](src/droplink/teks/FileNames.java) · [DropLinkTest](tests/DropLinkTest.java) |
+| 11 | Java IO | `upload()` membuka stream menuju file sementara dengan *try-with-resources*. `Transfer.copy()` memindahkan isinya bertahap dengan buffer 64 KiB. [LocalServer](src/droplink/jaringan/LocalServer.java) · [Transfer](src/droplink/pbo/Transfer.java) |
+| 12–13 | Java GUI | Mulai di `Main.main()`, lalu buka `MainFrame.send()`. Tombol pilih file memanggil `choose()`, yang membuka `JFileChooser`. Ini menghubungkan komponen Swing, event klik, dan file yang dipilih pengguna. [Main](src/droplink/Main.java) · [MainFrame](src/droplink/gui/MainFrame.java) |
+| 14 | Multithreading | Di `MainFrame.addFiles()`, `SwingWorker.doInBackground()` memeriksa file dan `done()` memperbarui tampilan di event dispatch thread. Pada sisi HTTP, `LocalServer` memakai executor untuk melayani beberapa permintaan, dan semaphore membatasi jumlah transfer aktif. [MainFrame](src/droplink/gui/MainFrame.java) · [LocalServer](src/droplink/jaringan/LocalServer.java) |

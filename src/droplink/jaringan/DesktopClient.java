@@ -1,6 +1,7 @@
-package droplink.network;
+package droplink.jaringan;
 
-import droplink.service.TransferManager;
+import droplink.koleksi.TransferManager;
+import droplink.teks.FileNames;
 import java.io.*;
 import java.net.*;
 import java.nio.file.*;
@@ -94,7 +95,7 @@ public final class DesktopClient {
     }
 
     public Path download(Item item, Path folder, TransferManager manager) throws IOException {
-        TransferManager.validate(item.name());
+        FileNames.validate(item.name());
         Files.createDirectories(folder);
         var c=open("/download?id="+item.id());
         try {

@@ -1,4 +1,4 @@
-package droplink.ui;
+package droplink.gui;
 
 import java.awt.*;
 import java.awt.image.BufferedImage;
