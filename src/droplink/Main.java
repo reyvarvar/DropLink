@@ -6,6 +6,8 @@ import java.awt.*;
 
 public final class Main {
     public static void main(String[] args) {
+        if(System.getProperty("awt.useSystemAAFontSettings")==null)
+            System.setProperty("awt.useSystemAAFontSettings","on");
         SwingUtilities.invokeLater(() -> {
             UIManager.put("swing.boldMetal",false);
             Font font = new Font("Segoe UI",Font.PLAIN,14);

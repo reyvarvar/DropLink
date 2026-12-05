@@ -1,6 +1,8 @@
 'use strict';
 const el = id => document.getElementById(id);
 const note = message => { el('notice').textContent = message; };
+let previousFiles = '';
+let previousIds = new Set();
 const size = n => n < 1024 ? n+' B' : n < 1048576 ? (n/1024).toFixed(1)+' KiB' : (n/1048576).toFixed(1)+' MiB';
 let tab = 'receive', queue = [], xhr = null, sending = false, cancelled = false;
 async function request(path, options) {
@@ -10,6 +12,7 @@ async function request(path, options) {
 }
 function showTab(id) {
   tab = id;
+  if(id==='receive') el('arrival').hidden=true;
   for (const button of document.querySelectorAll('[data-tab]')) {
     const selected = button.dataset.tab === tab;
     el(button.dataset.tab).hidden = !selected;
@@ -25,26 +28,40 @@ function fileRow(file) {
   const link = document.createElement('a');
   link.href = '/download?id='+encodeURIComponent(file.id);
   link.textContent = 'Unduh';
+  link.download = file.name;
+  link.onclick = () => note('Unduhan '+file.name+' diminta. Lihat progres di unduhan browser.');
   label.append(info); row.append(label,link);
   return row;
 }
 async function refresh() {
   try {
-    const s = await (await request('/api/status')).json();
+    const s = await (await request('/api/status',{headers:{'X-DropLink-Browser':'1'}})).json();
     el('device').textContent = s.device;
     el('connection').textContent = s.authenticated ? '● Terhubung' : 'Menunggu kode';
     el('login').hidden = s.authenticated;
     el('workspace').hidden = !s.authenticated;
-    if (!s.authenticated) { el('shared').value = ''; el('files').replaceChildren(); return; }
+    if (!s.authenticated) { el('shared').value = ''; el('files').replaceChildren(); previousFiles=''; previousIds.clear(); el('arrival').hidden=true; return; }
     document.querySelector('[data-tab=clip]').hidden = !s.clipboard;
     el('logout').hidden = !s.clipboard;
     if (!s.clipboard && tab==='clip') showTab('receive');
     el('pick').disabled = el('gallery').disabled = !s.uploads || sending;
     el('upload').disabled = !s.uploads || sending || !queue.length;
     el('sendhelp').textContent = s.uploads ? 'Pilih dokumen atau media yang ingin dikirim.' : 'Aktifkan izin unggah di desktop untuk menerima file.';
-    if (tab === 'receive') {
+    {
       const files = s.downloads ? await (await request('/api/files')).json() : [];
-      el('files').replaceChildren(...files.map(fileRow));
+      const signature=JSON.stringify(files);
+      if(signature!==previousFiles) {
+        const added=files.filter(file => !previousIds.has(file.id));
+        if(added.length && tab!=='receive') {
+          el('arrivalText').textContent=added.length===1 ? added[0].name+' siap diunduh.' : added.length+' file baru siap diunduh.';
+          el('arrival').hidden=false;
+        }
+        if(!files.length) el('arrival').hidden=true;
+        previousIds=new Set(files.map(file => file.id));
+        el('files').replaceChildren(...files.map(fileRow));
+        document.querySelector('[data-tab=receive]').textContent=files.length ? 'Terima ('+files.length+')' : 'Terima';
+        previousFiles=signature;
+      }
       if (!files.length) el('files').textContent = s.downloads ? 'Belum ada file yang dibagikan.' : 'Unduhan dinonaktifkan di desktop.';
       el('zip').hidden = !files.length;
     }
@@ -60,6 +77,7 @@ async function refresh() {
   }
 }
 for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => { showTab(b.dataset.tab); refresh(); };
+el('viewFiles').onclick=() => {showTab('receive');refresh();};
 document.querySelector('form').onsubmit = async e => {
   e.preventDefault();
   try { await request('/api/auth',{method:'POST',body:el('code').value}); el('code').value=''; note(''); await refresh(); }

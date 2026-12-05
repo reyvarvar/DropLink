@@ -56,7 +56,7 @@ Suite membuat direktori sementara, menggunakan HTTP Client JDK, memeriksa byte h
 
 ## Laptop ke laptop dengan Java Swing
 
-Jalankan JAR di kedua laptop pada jaringan lokal yang sama. Di laptop host, pilih file di **Send Files** dan tekan **Start Sharing**. Untuk menerima kiriman, aktifkan **Izinkan unggah dari perangkat lain** di Settings sebelum memulai sesi.
+Jalankan JAR di kedua laptop pada jaringan lokal yang sama. Di laptop host, pilih file di **Send Files** dan tekan **Mulai sesi**. Untuk menerima kiriman, aktifkan **Izinkan unggah dari perangkat lain** di Settings sebelum memulai sesi.
 
 Di laptop kedua, buka **Laptop lain**, tempel alamat host, masukkan kode sesi, lalu tekan **Hubungkan**. Pilih file di daftar dan tekan **Ambil file** untuk menyimpannya di folder penerimaan laptop ini. Gunakan **Kirim file…** untuk mengunggah file ke host. **Segarkan daftar** menampilkan perubahan pilihan host. **Kirim teks salinan** dan **Salin teks dari sesi** menghubungkan clipboard kedua laptop saat kode akses aktif. Tekan **Putuskan** setelah selesai.
 
@@ -65,11 +65,11 @@ Kedua aplikasi desktop menggunakan Swing dan HTTP bawaan JDK. HTML, CSS, dan Jav
 ## Demo laptop dan HP
 
 1. Sambungkan kedua perangkat ke Wi-Fi atau hotspot yang sama. Di **Settings**, centang **Izinkan unggah dari perangkat lain** dan simpan jika ingin menerima file di laptop. Lokasi awal adalah `Downloads/DropLink` jika folder Downloads tersedia, atau `DropLink` di home pengguna.
-2. Di **Send Files**, pilih atau tarik file. Klik **Share Files** atau **Start Sharing** di Home. Buka alamat dan masukkan kode enam digit dari desktop di browser HP.
+2. Di **Send Files**, pilih atau tarik file. Klik **Mulai sesi** di Send Files. Pindai QR dengan kamera HP atau buka alamat HTTP yang tampil, lalu masukkan kode sesi jika diminta. Setelah muncul **Browser terhubung**, pilih **Terima → Unduh** di HP.
 3. Di HP, pilih **Terima** untuk mengunduh satu file atau ZIP. Di **Kirim**, tekan **Pilih foto atau video** untuk membuka pemilih media sistem atau **Pilih file** untuk dokumen. Periksa daftar lalu tekan **Kirim ke desktop**. Hanya item yang dipilih akan dibaca.
 4. Di laptop, buka **Receive Files** untuk membuka file yang sudah tersimpan. Home menampilkan progres aktif. **History** menyimpan hasil transfer lokal. Status *Completed* pada unduhan berarti server selesai mengirim byte.
 5. Untuk teks, buka **Clipboard** di kedua perangkat. Tempel teks di salah satu perangkat, tekan **Bagikan teks**, lalu tekan **Salin** di perangkat tujuan. Teks terakhir diperbarui selama sesi aktif. Pada HTTP, browser dapat meminta pengguna menekan lama untuk menempel atau menyalin. Clipboard maksimum 64 KiB, memerlukan kode akses, disimpan dalam memori, dan dikosongkan saat sesi berakhir.
-6. Tekan **Stop Sharing** saat selesai. Untuk mengganti port, izin, atau folder, hentikan sesi dan simpan perubahan di Settings. Ctrl+O memilih file dan Ctrl+L menyalin alamat sesi.
+6. Tekan **Hentikan sesi** saat selesai. Untuk mengganti port, izin, atau folder, hentikan sesi dan simpan perubahan di Settings. Ctrl+O memilih file dan Ctrl+L menyalin alamat sesi.
 
 ## Koneksi dan keamanan
 

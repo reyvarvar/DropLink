@@ -2,11 +2,12 @@
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DropLink · Transfer lokal</title><link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script></head>
 <body><header><strong><i aria-hidden="true">↗</i> DropLink</strong><span id="connection">Menghubungkan…</span></header>
-<main><h1 id="device">Transfer lokal</h1><p>Drop. Connect. Transfer.</p>
+<main><h1 id="device">Transfer lokal</h1><p>Transfer file melalui jaringan lokal</p>
 <section id="login" hidden><h2>Hubungkan perangkat</h2><form><label for="code">Kode akses dari desktop</label>
 <input id="code" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"><button>Hubungkan</button></form></section>
 <div id="workspace" hidden><nav aria-label="Fitur"><button data-tab="receive">Terima</button><button data-tab="send">Kirim</button><button data-tab="clip">Clipboard</button></nav>
-<section id="receive"><h2>File dari desktop</h2><div id="files"></div><a id="zip" href="/download-all" hidden>Unduh semua (.zip)</a></section>
+<aside id="arrival" hidden role="status"><span id="arrivalText"></span> <button id="viewFiles">Lihat file</button></aside>
+<section id="receive"><h2>File dari desktop</h2><div id="files" aria-live="polite"></div><a id="zip" href="/download-all" hidden>Unduh semua (.zip)</a></section>
 <section id="send" hidden><h2>Kirim ke desktop</h2><p id="sendhelp"></p><div class="actions"><button id="pick">Pilih file</button><button id="gallery">Pilih foto atau video</button></div>
 <input id="allfiles" type="file" multiple hidden><input id="media" type="file" accept="image/*,video/*" multiple hidden>
 <ul id="queue"></ul><button id="upload">Kirim ke desktop</button><button id="abort" hidden>Batalkan antrean</button>

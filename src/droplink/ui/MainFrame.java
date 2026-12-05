@@ -26,9 +26,14 @@ public final class MainFrame extends JFrame {
     private final TransferManager manager=new TransferManager(storage);
     private Settings settings=storage.load();
     private LocalServer server;
+    private final Map<String,JButton> navigation=new LinkedHashMap<>();
+    private final List<ConnectionCard> connectionCards=new ArrayList<>();
+    private final JLabel fileCount=title("File yang dibagikan",17);
+    private final JLabel sendResult=new JLabel();
+    private String shownResult="";
     private final CardLayout cards=new CardLayout();
     private final JPanel pages=new JPanel(cards);
-    private final JLabel status=new JLabel("Siap"), address=new JLabel(), code=new JLabel(), summary=new JLabel(), receive=new JLabel();
+    private final JLabel status=new JLabel("Siap"), summary=new JLabel(), receive=new JLabel();
     private final JComboBox<Adapter> adapters=new JComboBox<>();
     private final JTextField device=new JTextField(settings.device(),20), folder=new JTextField(settings.folder().toString(),30);
     private final JSpinner port=number(settings.port(),1,65535), limit=number((int)Math.max(1,settings.limit()>>20),1,1048576),
@@ -52,7 +57,7 @@ public final class MainFrame extends JFrame {
     private final Map<UUID,TransferPanel> meters=new HashMap<>();
     private long revision=-1;
     private boolean reading;
-    private final JButton start=button("Start Sharing",this::start),stop=button("Stop Sharing",this::stop);
+    private boolean previouslyLive;
     private final javax.swing.Timer timer=new javax.swing.Timer(400,e -> update());
     private String pageName="Home";
 
@@ -62,19 +67,22 @@ public final class MainFrame extends JFrame {
         setSize(1100,720); setLocationByPlatform(true);
         JPanel side=stack(); side.setBackground(INK);
         side.setBorder(BorderFactory.createEmptyBorder(24,14,24,14));
-        JLabel logo=title("↗  DropLink",26); logo.setForeground(Color.WHITE); side.add(logo); side.add(Box.createVerticalStrut(30));
+        JLabel logo=title("DropLink",23); logo.setIcon(StudioStyle.logo()); logo.setIconTextGap(10); logo.setForeground(Color.WHITE); side.add(logo); side.add(Box.createVerticalStrut(30));
         for (String name : List.of("Home","Laptop lain","Send Files","Receive Files","Clipboard","History","Settings")) {
-            JButton nav=button(name,() -> showPage(name)); nav.setMaximumSize(new Dimension(170,42));
+            JButton nav=button(name,() -> showPage(name)); nav.setMaximumSize(new Dimension(176,42));
+            nav.setHorizontalAlignment(SwingConstants.LEFT);navigation.put(name,nav);
             side.add(nav); side.add(Box.createVerticalStrut(7));
         }
+        side.setPreferredSize(new Dimension(192,400));
         add(side,BorderLayout.WEST); add(pages);
-        status.setBorder(BorderFactory.createEmptyBorder(8,18,8,18)); add(status,BorderLayout.SOUTH);
+        status.putClientProperty("html.disable",true); status.setOpaque(true); status.setBackground(Color.WHITE);
+        status.setForeground(StudioStyle.MUTED);status.setBorder(BorderFactory.createEmptyBorder(8,18,8,18)); add(status,BorderLayout.SOUTH);
         networks(); home(); pages.add(new PeerPanel(manager,() -> settings.folder()),"Laptop lain"); send(); receive(); clipboardPage(); history(); settings();
         key("control O",this::choose); key("control L",this::copyLink);
         addWindowListener(new WindowAdapter(){public void windowClosing(WindowEvent e){
             if (stop()) {timer.stop(); dispose();}
         }});
-        refreshFiles(); update(); timer.start();
+        refreshFiles(); showPage("Home"); timer.start();
     }
     private static JSpinner number(int value,int min,int max) { return new JSpinner(new SpinnerNumberModel(value,min,max,1)); }
     private static DefaultTableModel table(String... columns) {
@@ -90,8 +98,7 @@ public final class MainFrame extends JFrame {
     private void perform(Action a) { try { a.run(); } catch(Exception e){ message(e.getMessage()); } }
     private void message(String msg) { status.setText(msg==null ? "Operasi gagal" : msg); }
     private JButton button(String name,Action action) {
-        JButton b=new JButton(name); b.setFocusPainted(false); b.setBackground(Color.WHITE); b.setForeground(INDIGO);
-        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)); b.setMargin(new Insets(8,12,8,12));
+        JButton b=StudioStyle.button(name);
         b.addActionListener(e -> perform(action)); return b;
     }
     private void key(String key,Action a) {
@@ -99,7 +106,13 @@ public final class MainFrame extends JFrame {
         getRootPane().getActionMap().put(key,new AbstractAction(){ public void actionPerformed(ActionEvent e){ perform(a); }});
     }
     private JPanel page(String name,String heading,String description) {
-        JPanel p=stack(); p.setBackground(BG); p.setBorder(BorderFactory.createEmptyBorder(24,24,24,24));
+        JPanel p=new JPanel(){
+            @Override protected void addImpl(Component c,Object constraints,int index) {
+                if(c instanceof JComponent jc) jc.setAlignmentX(LEFT_ALIGNMENT);
+                super.addImpl(c,constraints,index);
+            }
+        };
+        p.setLayout(new BoxLayout(p,BoxLayout.Y_AXIS));p.setBackground(BG); p.setBorder(BorderFactory.createEmptyBorder(24,24,24,24));
         row(p,title(heading,30)); row(p,new JLabel(description)); p.add(Box.createVerticalStrut(15));
         JScrollPane scroll=new JScrollPane(p); scroll.setBorder(null); scroll.getVerticalScrollBar().setUnitIncrement(16);
         pages.add(scroll,name); return p;
@@ -109,12 +122,60 @@ public final class MainFrame extends JFrame {
         for(Component c:components) r.add(c);
         r.setMaximumSize(new Dimension(Integer.MAX_VALUE,r.getPreferredSize().height)); p.add(r);
     }
-    private void showPage(String name) { pageName=name; cards.show(pages,name); update(); }
+    private void showPage(String name) {
+        pageName=name; cards.show(pages,name);
+        navigation.forEach((key,b) -> {
+            b.setBackground(key.equals(name) ? new Color(0x384866) : INK);
+            b.setForeground(key.equals(name) ? Color.WHITE : new Color(0xcbd5e1));
+        });
+        update();
+    }
+    private final class ConnectionCard extends JPanel {
+        final JLabel indicator=title("",15), link=title("",21), details=new JLabel(), step=new JLabel(), qr=new JLabel();
+        final JButton toggle=button("Mulai sesi",() -> {if(server==null) start(); else stop();});
+        final JButton copy=button("Salin alamat",MainFrame.this::copyLink);
+        String encoded="";
+        ConnectionCard() {
+            super(new BorderLayout(16,0));setBackground(Color.WHITE);
+            setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(StudioStyle.BORDER),
+                BorderFactory.createEmptyBorder(12,16,12,16)));
+            JPanel content=stack();content.setOpaque(false);
+            JPanel head=new JPanel(new BorderLayout(12,0));head.setOpaque(false);
+            head.add(indicator,BorderLayout.WEST);head.add(details,BorderLayout.CENTER);content.add(head);
+            content.add(Box.createVerticalStrut(6));content.add(link);content.add(Box.createVerticalStrut(4));content.add(step);
+            JPanel buttons=new JPanel(new FlowLayout(FlowLayout.LEFT,4,0));buttons.setOpaque(false);
+            buttons.add(toggle);buttons.add(copy);content.add(Box.createVerticalStrut(9));content.add(buttons);
+            for(Component c:content.getComponents()) if(c instanceof JComponent jc) jc.setAlignmentX(LEFT_ALIGNMENT);
+            add(content);add(qr,BorderLayout.EAST);
+            setMaximumSize(new Dimension(Integer.MAX_VALUE,165));
+        }
+        void refresh() {
+            boolean live=server!=null;
+            indicator.setText(live ? server.browserStatus() : "Sesi belum dimulai");
+            indicator.setForeground(live ? new Color(0x087459) : StudioStyle.MUTED);
+            details.setText(live && settings.code() ? "Kode akses   "+server.code() : "");
+            link.setText(live ? server.url() : "Hubungkan HP");
+            step.setText(live ? "Pindai QR atau buka alamat di HP. Di tab Terima, tekan Unduh." :
+                "Sambungkan ke Wi-Fi yang sama, lalu mulai sesi untuk menampilkan QR.");
+            toggle.setText(live ? "Hentikan sesi" : "Mulai sesi");
+            toggle.setBackground(live ? Color.WHITE : StudioStyle.PURPLE);
+            toggle.setForeground(live ? INK : Color.WHITE);
+            copy.setVisible(live);
+            String next=live ? server.url() : "";
+            if(!encoded.equals(next)) {
+                encoded=next;qr.setIcon(live ? ConnectionQr.icon(next) : null);
+                qr.getAccessibleContext().setAccessibleName("QR alamat sesi");
+            }
+        }
+    }
+    private void addConnectionCard(JPanel p) {
+        ConnectionCard card=new ConnectionCard();connectionCards.add(card);p.add(card);
+        p.add(Box.createVerticalStrut(12));
+    }
     private void home() {
         JPanel p=page("Home","Transfer lokal","Hubungkan HP dan laptop ke Wi-Fi atau hotspot yang sama.");
-        address.setFont(address.getFont().deriveFont(Font.BOLD,22f)); row(p,address); row(p,code);
-        start.setBackground(INDIGO); start.setForeground(Color.WHITE);
-        row(p,start,stop); row(p,button("Salin link",this::copyLink),button("Buka di browser",() -> Desktop.getDesktop().browse(URI.create(url()))));
+        addConnectionCard(p);
+        row(p,button("Buka di browser laptop",() -> Desktop.getDesktop().browse(URI.create(url()))));
         row(p,button("Send Files",() -> showPage("Send Files")),button("Receive Files",() -> showPage("Receive Files")));
         row(p,summary); row(p,new JLabel("Transfer aktif")); p.add(homeTransfers);
         row(p,button("Test Local Server",this::selfTest));
@@ -158,9 +219,15 @@ public final class MainFrame extends JFrame {
     }
     private boolean confirm(String msg) {return JOptionPane.showConfirmDialog(this,msg,"DropLink",JOptionPane.YES_NO_OPTION)==JOptionPane.YES_OPTION;}
     private void send() {
-        JPanel p=page("Send Files","Send Files","Pilih file yang boleh diunduh oleh perangkat yang terhubung.");
-        JButton drop=button("Tarik file ke sini atau klik untuk memilih",this::choose);
-        drop.setPreferredSize(new Dimension(380,76)); row(p,drop);
+        JPanel p=page("Send Files","Kirim file","Pilih file di laptop, lalu ambil lewat browser HP.");
+        addConnectionCard(p);
+        JButton drop=button("Pilih file…     atau tarik file ke sini",this::choose);
+        drop.setFont(drop.getFont().deriveFont(Font.BOLD,16f)); drop.setBackground(StudioStyle.PALE);
+        drop.setForeground(StudioStyle.PURPLE);
+        drop.setPreferredSize(new Dimension(420,56));drop.setMaximumSize(new Dimension(Integer.MAX_VALUE,56));p.add(drop);
+        p.add(Box.createVerticalStrut(10));
+        JPanel listBar=new JPanel(new BorderLayout(10,0));listBar.setOpaque(false);
+        listBar.setMaximumSize(new Dimension(Integer.MAX_VALUE,48));listBar.add(fileCount,BorderLayout.WEST);
         TransferHandler handler=new TransferHandler(){
             public boolean canImport(TransferSupport s){return s.isDataFlavorSupported(DataFlavor.javaFileListFlavor);}
             public boolean importData(TransferSupport s){
@@ -172,17 +239,32 @@ public final class MainFrame extends JFrame {
             }
         };
         drop.setTransferHandler(handler); files.setTransferHandler(handler);
-        row(p,button("Hapus pilihan",() -> {
+        JPanel tools=new JPanel(new FlowLayout(FlowLayout.RIGHT,6,3));tools.setOpaque(false);
+        tools.add(button("Hapus pilihan",() -> {
             for(int i:files.getSelectedRows()) manager.remove(items.get(i).id()); refreshFiles();
-        }),button("Kosongkan daftar",() -> {manager.clear();refreshFiles();}),button("Share Files",this::start),button("Salin link",this::copyLink));
-        p.add(grid(files));
+        }));
+        tools.add(button("Kosongkan daftar",() -> {manager.clear();refreshFiles();}));
+        listBar.add(tools,BorderLayout.EAST);p.add(listBar);
+        p.add(grid(files)); row(p,sendResult);
+        files.getColumnModel().getColumn(0).setPreferredWidth(240);
+        files.getColumnModel().getColumn(1).setPreferredWidth(80);
     }
     private JScrollPane grid(JTable t) {
-        t.setRowHeight(32); t.setShowGrid(false); t.setFillsViewportHeight(true);
+        t.setRowHeight(40);
+        t.setSelectionBackground(StudioStyle.PALE);t.setSelectionForeground(INK);
+        t.getTableHeader().setReorderingAllowed(false);t.getTableHeader().setBackground(new Color(0xecf0f5));
+        t.getTableHeader().setForeground(StudioStyle.MUTED);t.getTableHeader().setFont(t.getFont().deriveFont(Font.BOLD,13f));
+        t.getTableHeader().setPreferredSize(new Dimension(100,34)); t.setShowGrid(false); t.setFillsViewportHeight(true);
         t.setDefaultRenderer(Object.class,new javax.swing.table.DefaultTableCellRenderer(){
-            protected void setValue(Object value){putClientProperty("html.disable",true);super.setValue(value);}
+            @Override public Component getTableCellRendererComponent(JTable table,Object value,boolean selected,boolean focus,int row,int col){
+                putClientProperty("html.disable",true);
+                super.getTableCellRendererComponent(table,value,selected,focus,row,col);
+                setBorder(BorderFactory.createEmptyBorder(0,10,0,6));
+                if(!selected) setBackground(row%2==0 ? Color.WHITE : new Color(0xf8fafc));
+                return this;
+            }
         });
-        JScrollPane scroll=new JScrollPane(t); scroll.setPreferredSize(new Dimension(500,230)); return scroll;
+        JScrollPane scroll=new JScrollPane(t); scroll.setBorder(BorderFactory.createLineBorder(StudioStyle.BORDER)); scroll.setPreferredSize(new Dimension(500,230)); return scroll;
     }
     private void choose() {
         JFileChooser picker=new JFileChooser(); picker.setMultiSelectionEnabled(true);
@@ -196,7 +278,8 @@ public final class MainFrame extends JFrame {
     }
     private void refreshFiles(){
         items=manager.files(); choices.setRowCount(0);
-        for(var f:items) choices.addRow(new Object[]{f.name(),TransferPanel.size(f.size()),f.type(),server==null ? "Siap" : settings.downloads() ? "Dibagikan" : "Unduhan nonaktif"});
+        fileCount.setText(items.isEmpty() ? "Belum ada file dipilih" : "File pilihan ("+items.size()+")");
+        for(var f:items) choices.addRow(new Object[]{f.name(),TransferPanel.size(f.size()),f.type(),server==null ? "Siap" : settings.downloads() ? "Siap diunduh" : "Unduhan nonaktif"});
     }
     private void receive() {
         JPanel p=page("Receive Files","Receive Files","Izinkan unggah, lalu pilih file atau media dari halaman Kirim di HP.");
@@ -264,10 +347,15 @@ public final class MainFrame extends JFrame {
     }
     private void update(){
         boolean live=server!=null;
-        if(start.isEnabled()==live){start.setEnabled(!live);stop.setEnabled(live);refreshFiles();}
-        stop.setEnabled(live);
-        address.setText(live ? server.url() : "Siap memulai sesi");
-        code.setText(live ? settings.code() ? "Kode akses   "+server.code() : "Akses terbuka pada jaringan ini" : "Tekan Start Sharing untuk mendapatkan link dan kode.");
+        if(previouslyLive!=live){previouslyLive=live;refreshFiles();}
+        for(ConnectionCard card:connectionCards) card.refresh();
+        sendResult.putClientProperty("html.disable",true);
+        String result=live ? server.lastSent() : "";
+        if(!shownResult.equals(result)) {
+            shownResult=result;
+            sendResult.setText(result.isEmpty() ? "" : "Terakhir selesai dikirim: "+result);
+            if(!result.isEmpty()) message(sendResult.getText());
+        }
         summary.setText(settings.device()+"   ·   "+manager.files().size()+" file dipilih   ·   "+manager.active().size()+" transfer aktif");
         receive.setText((settings.uploads() ? "Unggah diizinkan" : "Unggah nonaktif")+"   ·   "+settings.folder()+(live ? "   ·   "+server.url() : ""));
         if(pageName.equals("Clipboard") && live && !shared.getText().equals(server.clipboard())) shared.setText(server.clipboard());
