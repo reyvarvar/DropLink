@@ -56,24 +56,22 @@ Suite membuat direktori sementara, menggunakan HTTP Client JDK, memeriksa byte h
 
 ## Laptop ke laptop dengan Java Swing
 
-Jalankan JAR di kedua laptop pada jaringan lokal yang sama. Di laptop host, pilih file di **Send Files** dan tekan **Mulai sesi**. Untuk menerima kiriman, aktifkan **Izinkan unggah dari perangkat lain** di Settings sebelum memulai sesi.
+Jalankan JAR di kedua laptop pada jaringan lokal yang sama. Di laptop host, klik **Pilih file untuk dibagikan**. Sesi dimulai setelah file dipilih. Untuk menerima kiriman selama sesi ini, buka **Terima → Terima kiriman dari HP**.
 
-Di laptop kedua, buka **Laptop lain**, tempel alamat host, masukkan kode sesi, lalu tekan **Hubungkan**. Pilih file di daftar dan tekan **Ambil file** untuk menyimpannya di folder penerimaan laptop ini. Gunakan **Kirim file…** untuk mengunggah file ke host. **Segarkan daftar** menampilkan perubahan pilihan host. **Kirim teks salinan** dan **Salin teks dari sesi** menghubungkan clipboard kedua laptop saat kode akses aktif. Tekan **Putuskan** setelah selesai.
+Di laptop kedua, buka **Lainnya → Laptop lain**, tempel alamat host, masukkan kode sesi, lalu tekan **Hubungkan**. Pilih file di daftar dan tekan **Ambil file** untuk menyimpannya di folder penerimaan laptop ini. Gunakan **Kirim file…** untuk mengunggah file ke host. **Segarkan daftar** menampilkan perubahan pilihan host. **Kirim teks salinan** dan **Salin teks dari sesi** menghubungkan clipboard kedua laptop saat kode akses aktif. Tekan **Putuskan** setelah selesai.
 
 Kedua aplikasi desktop menggunakan Swing dan HTTP bawaan JDK. HTML, CSS, dan JavaScript melayani perangkat yang bergabung lewat browser, termasuk HP.
 
 ## Demo laptop dan HP
 
-1. Sambungkan kedua perangkat ke Wi-Fi atau hotspot yang sama. Di **Settings**, centang **Izinkan unggah dari perangkat lain** dan simpan jika ingin menerima file di laptop. Lokasi awal adalah `Downloads/DropLink` jika folder Downloads tersedia, atau `DropLink` di home pengguna.
-2. Di **Send Files**, pilih atau tarik file. Klik **Mulai sesi** di Send Files. Pindai QR dengan kamera HP atau buka alamat HTTP yang tampil, lalu masukkan kode sesi jika diminta. Setelah muncul **Browser terhubung**, pilih **Terima → Unduh** di HP.
-3. Di HP, pilih **Terima** untuk mengunduh satu file atau ZIP. Di **Kirim**, tekan **Pilih foto atau video** untuk membuka pemilih media sistem atau **Pilih file** untuk dokumen. Periksa daftar lalu tekan **Kirim ke desktop**. Hanya item yang dipilih akan dibaca.
-4. Di laptop, buka **Receive Files** untuk membuka file yang sudah tersimpan. Home menampilkan progres aktif. **History** menyimpan hasil transfer lokal. Status *Completed* pada unduhan berarti server selesai mengirim byte.
-5. Untuk teks, buka **Clipboard** di kedua perangkat. Tempel teks di salah satu perangkat, tekan **Bagikan teks**, lalu tekan **Salin** di perangkat tujuan. Teks terakhir diperbarui selama sesi aktif. Pada HTTP, browser dapat meminta pengguna menekan lama untuk menempel atau menyalin. Clipboard maksimum 64 KiB, memerlukan kode akses, disimpan dalam memori, dan dikosongkan saat sesi berakhir.
-6. Tekan **Hentikan sesi** saat selesai. Untuk mengganti port, izin, atau folder, hentikan sesi dan simpan perubahan di Settings. Ctrl+O memilih file dan Ctrl+L menyalin alamat sesi.
+1. Sambungkan laptop dan HP ke Wi-Fi atau hotspot yang sama. Di layar awal laptop, klik **Pilih file untuk dibagikan** atau tarik file ke kotak. QR dan kode akses langsung muncul.
+2. Pindai QR dengan kamera HP. Buka tautannya, masukkan kode jika diminta, lalu tekan **Unduh** di samping nama file.
+3. Untuk arah sebaliknya, klik **Terima → Terima kiriman dari HP** di laptop. Di HP buka **Kirim**, pilih file atau foto, lalu tekan **Kirim ke desktop**. Izin ini berlaku sampai sesi selesai. Lokasi awal adalah `Downloads/DropLink` jika Downloads tersedia, atau `DropLink` di home pengguna.
+4. Klik **Selesai berbagi** untuk menutup koneksi dan mengosongkan daftar pilihan. File asli tetap tersimpan. Menu **Lainnya** memuat clipboard, koneksi laptop lain, riwayat, pengaturan dan status jaringan. Ctrl+O membuka pemilih file.
 
 ## Koneksi dan keamanan
 
-Pilih adapter IPv4 Wi-Fi atau hotspot yang terhubung ke HP di Settings. Port awal 8080. Jika sudah terpakai, Home menampilkan port alternatif aktual. **Test Local Server** memeriksa HTTP dari laptop. Untuk masalah koneksi antarperangkat, periksa alamat, izin Java pada firewall jaringan privat, dan pengaturan isolasi klien pada Wi-Fi tamu. Hotspot pribadi juga bisa digunakan.
+Pilih adapter IPv4 Wi-Fi atau hotspot yang terhubung ke HP di **Lainnya → Pengaturan**. Port awal 8080. Jika sudah terpakai, alamat sesi menampilkan port alternatif aktual. **Test Local Server** memeriksa HTTP dari laptop. Untuk masalah koneksi antarperangkat, periksa alamat, izin Java pada firewall jaringan privat, dan pengaturan isolasi klien pada Wi-Fi tamu. Hotspot pribadi juga bisa digunakan.
 
 Gunakan jaringan tepercaya. HTTP lokal membawa file, kode, cookie sesi, dan teks clipboard tanpa enkripsi. Semua perangkat yang berhasil masuk ke sesi dapat melihat teks terakhir yang dibagikan. Kode acak dan cookie HttpOnly/SameSite membatasi akses. Lima kegagalan autentikasi memblokir percobaan dari IP tersebut sampai jendela satu menit berakhir. Pengguna dapat menonaktifkan kode untuk berbagi file pada jaringan tepercaya. Clipboard hanya tersedia pada sesi berkode.
 

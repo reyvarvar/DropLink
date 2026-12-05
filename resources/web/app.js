@@ -46,7 +46,7 @@ async function refresh() {
     if (!s.clipboard && tab==='clip') showTab('receive');
     el('pick').disabled = el('gallery').disabled = !s.uploads || sending;
     el('upload').disabled = !s.uploads || sending || !queue.length;
-    el('sendhelp').textContent = s.uploads ? 'Pilih dokumen atau media yang ingin dikirim.' : 'Aktifkan izin unggah di desktop untuk menerima file.';
+    el('sendhelp').textContent = s.uploads ? 'Pilih dokumen atau media yang ingin dikirim.' : 'Di laptop, buka Terima lalu klik Terima kiriman dari HP.';
     {
       const files = s.downloads ? await (await request('/api/files')).json() : [];
       const signature=JSON.stringify(files);
@@ -63,7 +63,7 @@ async function refresh() {
         previousFiles=signature;
       }
       if (!files.length) el('files').textContent = s.downloads ? 'Belum ada file yang dibagikan.' : 'Unduhan dinonaktifkan di desktop.';
-      el('zip').hidden = !files.length;
+      el('zip').hidden = files.length < 2;
     }
     if (tab === 'clip') {
       const value = await (await request('/api/clipboard')).text();

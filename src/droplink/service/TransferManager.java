@@ -21,12 +21,15 @@ public final class TransferManager {
     private volatile long revision;
     private volatile String warning = "";
     public TransferManager(LocalStorage storage) { this.storage = storage; }
-    public synchronized Shared share(Path file) throws IOException {
+    public static Shared inspect(Path file) throws IOException {
         Path path = file.toRealPath();
         if (!Files.isRegularFile(path) || !Files.isReadable(path)) throw new IOException("Pilih file yang dapat dibaca");
-        for (Shared item : shared.values()) if (item.path.equals(path)) return item;
         String type = Files.probeContentType(path);
-        Shared item = new Shared(UUID.randomUUID(),path,Files.size(path),type == null ? "File" : type, Files.getLastModifiedTime(path).toMillis());
+        return new Shared(UUID.randomUUID(),path,Files.size(path),type == null ? "File" : type, Files.getLastModifiedTime(path).toMillis());
+    }
+    public Shared share(Path file) throws IOException { return add(inspect(file)); }
+    public synchronized Shared add(Shared item) {
+        for (Shared existing : shared.values()) if (existing.path.equals(item.path)) return existing;
         shared.put(item.id,item);
         return item;
     }
