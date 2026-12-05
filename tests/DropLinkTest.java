@@ -195,6 +195,9 @@ public final class DropLinkTest {
         login();
         check("izin unggah",send(upload("x",ofString("1"))).statusCode()==403);
         check("izin unduh",get("/download-all").statusCode()==403);
+        server.allowUploads();
+        check("izin penerimaan sesi berlaku langsung",send(upload("sesi.txt",ofString("1"))).statusCode()==201);
+        check("izin unduh terpisah dari penerimaan",get("/download-all").statusCode()==403);
         server.close();server=new LocalServer(manager,settings(0,true,true,2));login();
         check("batas Content-Length",send(upload("x",ofString("123"))).statusCode()==413);
         check("batas streaming",send(upload("x",ofInputStream(() -> new ByteArrayInputStream(new byte[3])))).statusCode()==413);

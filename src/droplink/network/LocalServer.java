@@ -44,12 +44,18 @@ public final class LocalServer implements AutoCloseable {
         if(browserSeen!=0 && now-browserSeen<window) return "Browser menunggu kode";
         return "Menunggu browser";
     }
+    private volatile boolean uploadsAllowed;
+    public boolean uploadsAllowed() { return uploadsAllowed; }
+    public void allowUploads() throws IOException {
+        Files.createDirectories(settings.folder());
+        uploadsAllowed=true;
+    }
     private volatile boolean running = true;
 
     public LocalServer(TransferManager manager, Settings settings) throws IOException {
         this.manager = manager;
         this.settings = settings;
-        if (settings.uploads()) Files.createDirectories(settings.folder());
+        if (settings.uploads()) allowUploads();
         InetAddress ip = InetAddress.getByName(settings.address());
         HttpServer bound;
         try { bound = HttpServer.create(new InetSocketAddress(ip,settings.port()),32); }
@@ -123,7 +129,7 @@ public final class LocalServer implements AutoCloseable {
                 if (!allowed) throw new Problem(401,"Masukkan kode akses dari laptop host");
                 Properties info = new Properties();
                 info.setProperty("device",settings.device());
-                info.setProperty("uploads",Boolean.toString(settings.uploads()));
+                info.setProperty("uploads",Boolean.toString(uploadsAllowed));
                 info.setProperty("clipboard",Boolean.toString(settings.code()));
                 if (settings.downloads()) for (Shared file : manager.files())
                     info.setProperty("file."+file.id(),file.name());
@@ -137,11 +143,11 @@ public final class LocalServer implements AutoCloseable {
                     if(allowed) pairedBrowserSeen=browserSeen;
                 }
                 reply(x,200,"application/json","{\"device\":"+json(settings.device())+
-                ",\"clipboard\":"+settings.code()+",\"authenticated\":"+allowed+",\"uploads\":"+settings.uploads()+",\"downloads\":"+settings.downloads()+"}");
+                ",\"clipboard\":"+settings.code()+",\"authenticated\":"+allowed+",\"uploads\":"+uploadsAllowed+",\"downloads\":"+settings.downloads()+"}");
             }
             case "/api/files","/download","/download-all","/upload" -> {
                 if (!allowed) throw new Problem(401,"Masukkan kode akses dari desktop");
-                if (path.equals("/upload") ? !settings.uploads() : !settings.downloads()) throw new Problem(403,"Izin transfer dinonaktifkan");
+                if (path.equals("/upload") ? !uploadsAllowed : !settings.downloads()) throw new Problem(403,"Izin transfer dinonaktifkan");
                 if (path.equals("/api/files")) {
                     String list = manager.files().stream().map(f -> "{\"id\":"+json(f.id().toString())+",\"name\":"+json(f.name())+
                         ",\"size\":"+f.size()+"}").collect(Collectors.joining(",","[","]"));
