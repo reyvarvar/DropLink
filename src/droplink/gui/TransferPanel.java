@@ -1,6 +1,6 @@
-package droplink.ui;
+package droplink.gui;
 
-import droplink.model.Transfer;
+import droplink.pbo.Transfer;
 import java.awt.*;
 import javax.swing.*;
 

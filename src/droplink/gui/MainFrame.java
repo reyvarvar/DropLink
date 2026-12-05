@@ -1,11 +1,11 @@
-package droplink.ui;
+package droplink.gui;
 
-import droplink.model.Transfer;
-import droplink.network.*;
-import droplink.network.NetworkUtils.Adapter;
-import droplink.service.TransferManager;
-import droplink.storage.LocalStorage;
-import droplink.storage.LocalStorage.*;
+import droplink.pbo.Transfer;
+import droplink.jaringan.*;
+import droplink.jaringan.NetworkUtils.Adapter;
+import droplink.koleksi.TransferManager;
+import droplink.io.LocalStorage;
+import droplink.io.LocalStorage.*;
 import java.awt.*;
 import java.awt.datatransfer.*;
 import java.awt.event.*;

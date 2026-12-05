@@ -1,6 +1,6 @@
-package droplink.storage;
+package droplink.io;
 
-import droplink.model.Transfer;
+import droplink.pbo.Transfer;
 import java.io.*;
 import java.nio.file.*;
 import java.time.Instant;

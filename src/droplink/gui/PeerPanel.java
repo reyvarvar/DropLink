@@ -1,9 +1,9 @@
-package droplink.ui;
+package droplink.gui;
 
-import droplink.network.DesktopClient;
-import droplink.network.DesktopClient.Item;
-import droplink.network.DesktopClient.Session;
-import droplink.service.TransferManager;
+import droplink.jaringan.DesktopClient;
+import droplink.jaringan.DesktopClient.Item;
+import droplink.jaringan.DesktopClient.Session;
+import droplink.koleksi.TransferManager;
 import java.awt.*;
 import java.awt.datatransfer.*;
 import java.io.File;
