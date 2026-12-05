@@ -82,12 +82,17 @@ public final class DropLinkTest {
         check("pemilih galeri",get("/").body().contains("accept=\"image/*,video/*\""));
         check("aset lokal",get("/style.css").statusCode()==200 && get("/app.js").statusCode()==200);
         check("status lokal",get("/api/status").body().contains("Desktop uji"));
+        check("self-test lokal tidak menandai browser terhubung",server.browserStatus().equals("Menunggu browser"));
+        send(request("/api/status").header("X-DropLink-Browser","1").GET().build());
+        check("browser belum masuk",server.browserStatus().equals("Browser menunggu kode"));
         check("daftar wajib autentikasi",get("/api/files").statusCode()==401);
         check("clipboard wajib autentikasi",get("/api/clipboard").statusCode()==403 && post("/api/clipboard/send","secret").statusCode()==403);
         check("unduh wajib autentikasi",get("/download-all").statusCode()==401);
         check("unggah wajib autentikasi",send(upload("x",ofString("x"))).statusCode()==401);
         check("kode salah",post("/api/auth","wrong").statusCode()==401);
         login();
+        send(request("/api/status").header("X-DropLink-Browser","1").GET().build());
+        check("browser terhubung setelah kode diterima",server.browserStatus().equals("Browser terhubung"));
         check("tolak origin asing",send(request("/api/clipboard/send").header("Origin","http://other.invalid").POST(ofString("x")).build()).statusCode()==403);
         String text="Baris 1\n📱 → laptop";
         check("clipboard HP ke laptop",post("/api/clipboard/send",text).statusCode()==200 && server.clipboard().equals(text));

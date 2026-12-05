@@ -35,6 +35,15 @@ public final class LocalServer implements AutoCloseable {
         if (text.getBytes(UTF_8).length>CLIP_LIMIT) throw new IllegalArgumentException("Batas clipboard 64 KiB");
         clipboard = text;
     }
+    private volatile long browserSeen, pairedBrowserSeen;
+    private volatile String lastSent="";
+    public String lastSent() { return lastSent; }
+    public String browserStatus() {
+        long now=System.nanoTime(), window=TimeUnit.SECONDS.toNanos(12);
+        if(pairedBrowserSeen!=0 && now-pairedBrowserSeen<window) return "Browser terhubung";
+        if(browserSeen!=0 && now-browserSeen<window) return "Browser menunggu kode";
+        return "Menunggu browser";
+    }
     private volatile boolean running = true;
 
     public LocalServer(TransferManager manager, Settings settings) throws IOException {
@@ -84,12 +93,13 @@ public final class LocalServer implements AutoCloseable {
     }
     private void route(HttpExchange x) throws IOException {
         if (!running) throw new Problem(503,"Sesi berakhir");
-        if (!url().substring(7).equals(x.getRequestHeaders().getFirst("Host"))) throw new Problem(403,"Alamat host tidak sesuai");
+        String authority=x.getRequestHeaders().getFirst("Host");
+        if (!(url().substring(7).equals(authority) || (server.getAddress().getPort()==80 && server.getAddress().getAddress().getHostAddress().equals(authority)))) throw new Problem(403,"Alamat host tidak sesuai");
         String path = x.getRequestURI().getPath();
         boolean post = Set.of("/api/auth","/api/logout","/upload","/api/clipboard/send").contains(path);
         if (!x.getRequestMethod().equals(post ? "POST" : "GET")) throw new Problem(405,"Metode tidak sesuai");
         String origin = x.getRequestHeaders().getFirst("Origin");
-        if (post && origin != null && !origin.equals(url())) throw new Problem(403,"Origin tidak sesuai");
+        if (post && origin != null && !origin.equals(url()) && !(server.getAddress().getPort()==80 && origin.equals("http://"+server.getAddress().getAddress().getHostAddress()))) throw new Problem(403,"Origin tidak sesuai");
         String cookie = cookie(x);
         boolean allowed = !settings.code() || sessions.contains(cookie);
         switch (path) {
@@ -121,8 +131,14 @@ public final class LocalServer implements AutoCloseable {
                 info.store(body,null);
                 reply(x,200,"text/plain",body.toString());
             }
-            case "/api/status" -> reply(x,200,"application/json","{\"device\":"+json(settings.device())+
+            case "/api/status" -> {
+                if ("1".equals(x.getRequestHeaders().getFirst("X-DropLink-Browser"))) {
+                    browserSeen=System.nanoTime();
+                    if(allowed) pairedBrowserSeen=browserSeen;
+                }
+                reply(x,200,"application/json","{\"device\":"+json(settings.device())+
                 ",\"clipboard\":"+settings.code()+",\"authenticated\":"+allowed+",\"uploads\":"+settings.uploads()+",\"downloads\":"+settings.downloads()+"}");
+            }
             case "/api/files","/download","/download-all","/upload" -> {
                 if (!allowed) throw new Problem(401,"Masukkan kode akses dari desktop");
                 if (path.equals("/upload") ? !settings.uploads() : !settings.downloads()) throw new Problem(403,"Izin transfer dinonaktifkan");
@@ -243,6 +259,7 @@ public final class LocalServer implements AutoCloseable {
                 else if (total>0) stream(files.get(0),t,out);
             }
             t.complete(archive ? null : files.get(0).path());
+            lastSent=name;
         } catch (IOException | RuntimeException e) { t.fail(e); throw e; }
         finally { manager.finish(t); }
     }
