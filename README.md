@@ -62,6 +62,8 @@ Jalankan JAR di kedua laptop pada jaringan lokal yang sama. Di laptop host, klik
 
 Di laptop kedua, buka **Lainnya → Laptop lain**, tempel alamat host, masukkan kode sesi, lalu tekan **Hubungkan**. Pilih file di daftar dan tekan **Ambil file** untuk menyimpannya di folder penerimaan laptop ini. Gunakan **Kirim file…** untuk mengunggah file ke host. **Segarkan daftar** menampilkan perubahan pilihan host. **Kirim teks salinan** dan **Salin teks dari sesi** menghubungkan clipboard kedua laptop saat kode akses aktif. Tekan **Putuskan** setelah selesai.
 
+**Clipboard otomatis antar-laptop.** Gunakan versi terbaru di kedua laptop dan mulai sesi dengan kode akses. Di laptop host, buka **Lainnya → Clipboard** dan centang **Sinkronkan teks yang saya salin selama sesi ini**. Di laptop kedua, hubungkan lewat **Lainnya → Laptop lain**, lalu centang pilihan yang sama. Salin teks baru di satu laptop dan tempelkan di laptop lain setelah sekitar satu detik. Teks yang sudah ada sebelum mode aktif dilewati. Hanya perubahan teks hingga 64 KiB yang dikirim. Semua laptop yang ikut sinkronisasi di sesi tersebut dapat menerimanya, termasuk jika isi salinan berupa kata sandi. Lepas centang untuk berhenti. Memutuskan koneksi atau mengakhiri sesi juga mematikan mode. Clipboard manual pada browser HP tetap terpisah.
+
 Kedua aplikasi desktop menggunakan Swing dan HTTP bawaan JDK. HTML, CSS, dan JavaScript melayani perangkat yang bergabung lewat browser, termasuk HP.
 
 ## Demo laptop dan HP
