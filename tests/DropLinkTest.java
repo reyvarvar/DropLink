@@ -1,5 +1,6 @@
 import droplink.model.*;
 import droplink.network.LocalServer;
+import droplink.network.DesktopClient;
 import droplink.service.TransferManager;
 import droplink.storage.LocalStorage;
 import droplink.storage.LocalStorage.Settings;
@@ -57,7 +58,7 @@ public final class DropLinkTest {
         root=Files.createTempDirectory("droplink-test");dest=root.resolve("received");
         storage=new LocalStorage(root.resolve("data"));manager=new TransferManager(storage);
         try {
-            persistence();network();files(); interruption(); permissions();
+            persistence();network();files();desktopClient(); interruption(); permissions();
             System.out.println(count+" lulus, 0 gagal");
         } finally {
             if(server!=null) server.close();
@@ -130,6 +131,30 @@ public final class DropLinkTest {
         var x=first.get();var y=second.get();
         check("dua transfer paralel tanpa overwrite",x.statusCode()==201 && y.statusCode()==201 && !x.body().equals(y.body()) &&
             Arrays.equals(hash(big),hash(dest.resolve(x.body()))) && Arrays.equals(hash(big),hash(dest.resolve(y.body()))));
+    }
+    private void desktopClient() throws Exception {
+        DesktopClient guest=new DesktopClient(server.url());
+        check("daftar laptop dengan sesi valid",get("/api/desktop").statusCode()==200);
+        try { guest.connect(""); throw new AssertionError("sesi tamu tanpa kode"); }
+        catch(IOException expected) {check("laptop tanpa kode ditolak",expected.getMessage().contains("401"));}
+        var session=guest.connect(server.code());
+        check("laptop kedua terhubung",session.device().equals("Desktop uji") && session.uploads() && session.clipboard());
+        var file=session.files().stream().filter(f -> f.name().equals("besar.bin")).findFirst().orElseThrow();
+        Path downloads=root.resolve("guest");
+        Path first=guest.download(file,downloads,manager);
+        Path second=guest.download(file,downloads,manager);
+        check("unduh native 16 MiB",Arrays.equals(hash(first),hash(root.resolve("besar.bin"))));
+        check("nama duplikat di laptop kedua",!first.equals(second));
+        Path upload=Files.writeString(root.resolve("tamu 日本.txt"),"Berkas dari laptop tamu");
+        guest.upload(upload);
+        check("unggah native Unicode",Arrays.equals(hash(upload),hash(dest.resolve(upload.getFileName()))));
+        guest.shareText("dari laptop kedua");
+        check("clipboard dari klien Java",server.clipboard().equals("dari laptop kedua"));
+        server.shareText("dari host");
+        check("clipboard ke klien Java",guest.clipboard().equals("dari host"));
+        guest.disconnect();
+        try { guest.refresh(); throw new AssertionError("cookie masih aktif"); }
+        catch(IOException expected) { check("logout laptop",expected.getMessage().contains("401")); }
     }
     private void interruption() throws Exception {
         for(boolean cancel:List.of(true,false)){

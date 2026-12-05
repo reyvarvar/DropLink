@@ -52,9 +52,17 @@ java -ea -Xmx64m -cp out:resources DropLinkTest
 
 Suite membuat direktori sementara, menggunakan HTTP Client JDK, memeriksa byte hasil transfer dengan SHA-256, lalu membersihkan data pengujian.
 
+## Laptop ke laptop dengan Java Swing
+
+Jalankan JAR di kedua laptop pada jaringan lokal yang sama. Di laptop host, pilih file di **Send Files** dan tekan **Start Sharing**. Untuk menerima kiriman, aktifkan **Izinkan unggah dari perangkat lain** di Settings sebelum memulai sesi.
+
+Di laptop kedua, buka **Laptop lain**, tempel alamat host, masukkan kode sesi, lalu tekan **Hubungkan**. Pilih file di daftar dan tekan **Ambil file** untuk menyimpannya di folder penerimaan laptop ini. Gunakan **Kirim file…** untuk mengunggah file ke host. **Segarkan daftar** menampilkan perubahan pilihan host. **Kirim teks salinan** dan **Salin teks dari sesi** menghubungkan clipboard kedua laptop saat kode akses aktif. Tekan **Putuskan** setelah selesai.
+
+Kedua aplikasi desktop menggunakan Swing dan HTTP bawaan JDK. HTML, CSS, dan JavaScript melayani perangkat yang bergabung lewat browser, termasuk HP.
+
 ## Demo laptop dan HP
 
-1. Sambungkan kedua perangkat ke Wi-Fi atau hotspot yang sama. Di **Settings**, centang **Izinkan unggah dari HP** dan simpan jika ingin menerima file di laptop. Lokasi awal adalah `Downloads/DropLink` jika folder Downloads tersedia, atau `DropLink` di home pengguna.
+1. Sambungkan kedua perangkat ke Wi-Fi atau hotspot yang sama. Di **Settings**, centang **Izinkan unggah dari perangkat lain** dan simpan jika ingin menerima file di laptop. Lokasi awal adalah `Downloads/DropLink` jika folder Downloads tersedia, atau `DropLink` di home pengguna.
 2. Di **Send Files**, pilih atau tarik file. Klik **Share Files** atau **Start Sharing** di Home. Buka alamat dan masukkan kode enam digit dari desktop di browser HP.
 3. Di HP, pilih **Terima** untuk mengunduh satu file atau ZIP. Di **Kirim**, tekan **Pilih foto atau video** untuk membuka pemilih media sistem atau **Pilih file** untuk dokumen. Periksa daftar lalu tekan **Kirim ke desktop**. Hanya item yang dipilih akan dibaca.
 4. Di laptop, buka **Receive Files** untuk membuka file yang sudah tersimpan. Home menampilkan progres aktif. **History** menyimpan hasil transfer lokal. Status *Completed* pada unduhan berarti server selesai mengirim byte.
@@ -76,9 +84,9 @@ src/droplink/
   Main.java
   model/      Transfer, IncomingTransfer, OutgoingTransfer
   service/    TransferManager
-  network/    LocalServer, NetworkUtils
+  network/    LocalServer, NetworkUtils, DesktopClient
   storage/    LocalStorage
-  ui/         MainFrame, TransferPanel
+  ui/         MainFrame, TransferPanel, PeerPanel
 resources/web/  index.html, style.css, app.js
 tests/          DropLinkTest.java
 ```

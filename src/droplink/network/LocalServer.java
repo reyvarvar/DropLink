@@ -109,6 +109,18 @@ public final class LocalServer implements AutoCloseable {
                 x.getResponseHeaders().set("Set-Cookie","dl=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict");
                 reply(x,200,"text/plain","OK");
             }
+            case "/api/desktop" -> {
+                if (!allowed) throw new Problem(401,"Masukkan kode akses dari laptop host");
+                Properties info = new Properties();
+                info.setProperty("device",settings.device());
+                info.setProperty("uploads",Boolean.toString(settings.uploads()));
+                info.setProperty("clipboard",Boolean.toString(settings.code()));
+                if (settings.downloads()) for (Shared file : manager.files())
+                    info.setProperty("file."+file.id(),file.name());
+                StringWriter body = new StringWriter();
+                info.store(body,null);
+                reply(x,200,"text/plain",body.toString());
+            }
             case "/api/status" -> reply(x,200,"application/json","{\"device\":"+json(settings.device())+
                 ",\"clipboard\":"+settings.code()+",\"authenticated\":"+allowed+",\"uploads\":"+settings.uploads()+",\"downloads\":"+settings.downloads()+"}");
             case "/api/files","/download","/download-all","/upload" -> {
