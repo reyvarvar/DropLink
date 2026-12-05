@@ -34,7 +34,7 @@ public final class MainFrame extends JFrame {
     private final JSpinner port=number(settings.port(),1,65535), limit=number((int)Math.max(1,settings.limit()>>20),1,1048576),
         slots=number(settings.concurrent(),1,12);
     private final JCheckBox useCode=new JCheckBox("Wajibkan kode akses",settings.code()),
-        uploads=new JCheckBox("Izinkan unggah dari HP",settings.uploads()), downloads=new JCheckBox("Izinkan unduhan",settings.downloads());
+        uploads=new JCheckBox("Izinkan unggah dari perangkat lain",settings.uploads()), downloads=new JCheckBox("Izinkan unduhan",settings.downloads());
     private final JTextArea shared=new JTextArea(5,40), draft=new JTextArea(5,40);
     private final DefaultTableModel choices=table("Nama","Ukuran","Jenis","Status");
     private final JTable files=new JTable(choices);
@@ -63,13 +63,13 @@ public final class MainFrame extends JFrame {
         JPanel side=stack(); side.setBackground(INK);
         side.setBorder(BorderFactory.createEmptyBorder(24,14,24,14));
         JLabel logo=title("↗  DropLink",26); logo.setForeground(Color.WHITE); side.add(logo); side.add(Box.createVerticalStrut(30));
-        for (String name : List.of("Home","Send Files","Receive Files","Clipboard","History","Settings")) {
+        for (String name : List.of("Home","Laptop lain","Send Files","Receive Files","Clipboard","History","Settings")) {
             JButton nav=button(name,() -> showPage(name)); nav.setMaximumSize(new Dimension(170,42));
             side.add(nav); side.add(Box.createVerticalStrut(7));
         }
         add(side,BorderLayout.WEST); add(pages);
         status.setBorder(BorderFactory.createEmptyBorder(8,18,8,18)); add(status,BorderLayout.SOUTH);
-        networks(); home(); send(); receive(); clipboardPage(); history(); settings();
+        networks(); home(); pages.add(new PeerPanel(manager,() -> settings.folder()),"Laptop lain"); send(); receive(); clipboardPage(); history(); settings();
         key("control O",this::choose); key("control L",this::copyLink);
         addWindowListener(new WindowAdapter(){public void windowClosing(WindowEvent e){
             if (stop()) {timer.stop(); dispose();}
