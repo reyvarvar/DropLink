@@ -1,7 +1,8 @@
 /out/
-/dist/
+/dist/*
 /data/
 *.class
 *.jar
+!/dist/DropLink.jar
 *.part
 /sources.txt
