@@ -17,7 +17,7 @@ import java.util.stream.Collectors;
 import java.util.zip.*;
 import static java.nio.charset.StandardCharsets.UTF_8;
 
-public final class LocalServer implements AutoCloseable {
+public final class LocalServer implements AutoCloseable, ClipboardChannel {
     private final TransferManager manager;
     private final Settings settings;
     private final HttpServer server;
@@ -36,6 +36,24 @@ public final class LocalServer implements AutoCloseable {
         if (text.getBytes(UTF_8).length>CLIP_LIMIT) throw new IllegalArgumentException("Batas clipboard 64 KiB");
         clipboard = text;
     }
+    private Value sync;
+    public synchronized void enableSync() {
+        if(!running || !settings.code()) throw new IllegalStateException("Sinkronisasi memerlukan sesi berkode.");
+        sync=new Value(UUID.randomUUID().toString(),0,"");
+    }
+    public synchronized void disableSync() { sync=null; }
+    @Override public synchronized Value readSync() throws IOException {
+        if(sync==null) throw new Problem(409,"Aktifkan sinkronisasi di menu Clipboard laptop host.");
+        return sync;
+    }
+    @Override public synchronized Value writeSync(String epoch,String text) throws IOException {
+        Value current=readSync();
+        if(!current.epoch().equals(epoch)) throw new Problem(409,"Mode clipboard telah dimulai ulang.");
+        if(text.getBytes(UTF_8).length>CLIP_LIMIT) throw new Problem(413,"Batas clipboard 64 KiB");
+        sync=new Value(epoch,current.revision()+1,text);
+        return sync;
+    }
+
     private volatile long browserSeen, pairedBrowserSeen;
     private volatile String lastSent="";
     public String lastSent() { return lastSent; }
@@ -94,7 +112,7 @@ public final class LocalServer implements AutoCloseable {
         } finally {connection.disconnect();}
     }
     public void close() {
-        synchronized (this) { running = false; clipboard = ""; }
+        synchronized (this) { running = false; clipboard = ""; disableSync(); }
         sessions.clear();
         for (Transfer t : manager.active()) t.markCancelled();
         server.stop(0);
@@ -123,7 +141,7 @@ public final class LocalServer implements AutoCloseable {
         String authority=x.getRequestHeaders().getFirst("Host");
         if (!(url().substring(7).equals(authority) || (server.getAddress().getPort()==80 && server.getAddress().getAddress().getHostAddress().equals(authority)))) throw new Problem(403,"Alamat host tidak sesuai");
         String path = x.getRequestURI().getPath();
-        boolean post = Set.of("/api/auth","/api/logout","/upload","/api/clipboard/send").contains(path);
+        boolean post = Set.of("/api/auth","/api/logout","/upload","/api/clipboard/send","/api/desktop/clipboard/send").contains(path);
         if (!x.getRequestMethod().equals(post ? "POST" : "GET")) throw new Problem(405,"Metode tidak sesuai");
         String origin = x.getRequestHeaders().getFirst("Origin");
         if (post && origin != null && !origin.equals(url()) && !(server.getAddress().getPort()==80 && origin.equals("http://"+server.getAddress().getAddress().getHostAddress()))) throw new Problem(403,"Origin tidak sesuai");
@@ -132,6 +150,18 @@ public final class LocalServer implements AutoCloseable {
         switch (path) {
             case "/", "/style.css", "/app.js" -> asset(x,path);
             case "/api/auth" -> authenticate(x);
+            case "/api/desktop/clipboard", "/api/desktop/clipboard/send" -> {
+                if(!settings.code() || !allowed) throw new Problem(403,"Sinkronisasi memerlukan sesi berkode.");
+                Value value;
+                if(post) {
+                    byte[] data=x.getRequestBody().readNBytes(CLIP_LIMIT+1);
+                    if(data.length>CLIP_LIMIT) throw new Problem(413,"Batas clipboard 64 KiB");
+                    value=writeSync(x.getRequestHeaders().getFirst("X-DropLink-Epoch"),new String(data,UTF_8));
+                } else value=readSync();
+                x.getResponseHeaders().set("X-DropLink-Epoch",value.epoch());
+                x.getResponseHeaders().set("X-DropLink-Revision",Long.toString(value.revision()));
+                reply(x,200,"text/plain",post ? "" : value.text());
+            }
             case "/api/clipboard", "/api/clipboard/send" -> {
                 if (!settings.code() || !allowed) throw new Problem(403,"Clipboard memerlukan sesi dengan kode akses");
                 if (post) {

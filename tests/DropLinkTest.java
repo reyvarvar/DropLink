@@ -2,6 +2,9 @@ import droplink.pbo.*;
 import droplink.jaringan.LocalServer;
 import droplink.jaringan.NetworkUtils;
 import droplink.jaringan.DesktopClient;
+import droplink.gui.ClipboardSync;
+import java.awt.datatransfer.*;
+import java.util.concurrent.atomic.AtomicReference;
 import droplink.koleksi.TransferManager;
 import droplink.io.LocalStorage;
 import droplink.io.LocalStorage.Settings;
@@ -59,7 +62,7 @@ public final class DropLinkTest {
         root=Files.createTempDirectory("droplink-test");dest=root.resolve("received");
         storage=new LocalStorage(root.resolve("data"));manager=new TransferManager(storage);
         try {
-            persistence();offlineLan();network();files();desktopClient(); interruption(); permissions();
+            persistence();offlineLan();network();files();desktopClient();autoClipboard(); interruption(); permissions();
             System.out.println(count+" lulus, 0 gagal");
         } finally {
             if(server!=null) server.close();
@@ -177,6 +180,53 @@ public final class DropLinkTest {
         guest.disconnect();
         try { guest.refresh(); throw new AssertionError("cookie masih aktif"); }
         catch(IOException expected) { check("logout laptop",expected.getMessage().contains("401")); }
+    }
+    private static String clipboardText(Clipboard clipboard) throws Exception {
+        return (String)clipboard.getData(DataFlavor.stringFlavor);
+    }
+    private static void awaitClipboard(Clipboard clipboard,String expected) throws Exception {
+        long deadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(6);
+        while(!expected.equals(clipboardText(clipboard)) && System.nanoTime()<deadline) Thread.sleep(40);
+    }
+    private void autoClipboard() throws Exception {
+        var peer=new DesktopClient(server.url());
+        peer.connect(server.code());
+        try {peer.readSync();throw new AssertionError("Mode host seharusnya nonaktif");}
+        catch(IOException e){check("sinkronisasi default nonaktif",e.getMessage().contains("409"));}
+        server.enableSync();
+        try {new DesktopClient(server.url()).readSync();throw new AssertionError("Perlu autentikasi");}
+        catch(IOException e){check("sinkronisasi memerlukan autentikasi",e.getMessage().contains("403"));}
+        Clipboard hostBoard=new Clipboard("host test"), peerBoard=new Clipboard("guest test");
+        hostBoard.setContents(new StringSelection("salinan lama host"),null);
+        peerBoard.setContents(new StringSelection("salinan lama tamu"),null);
+        AtomicReference<String> error=new AtomicReference<>();
+        String manual=server.clipboard();
+        String epoch=server.readSync().epoch();
+        try(var hostWatch=new ClipboardSync(hostBoard,server,error::set);
+            var peerWatch=new ClipboardSync(peerBoard,peer,error::set)) {
+            Thread.sleep(1100);
+            check("abaikan isi awal kedua laptop",server.readSync().revision()==0 &&
+                clipboardText(hostBoard).equals("salinan lama host") && clipboardText(peerBoard).equals("salinan lama tamu"));
+            hostBoard.setContents(new StringSelection("dari host → tamu"),null);
+            awaitClipboard(peerBoard,"dari host → tamu");
+            check("salinan host otomatis ke clipboard tamu",clipboardText(peerBoard).equals("dari host → tamu"));
+            peerBoard.setContents(new StringSelection("balasan\ndari tamu"),null);
+            awaitClipboard(hostBoard,"balasan\ndari tamu");
+            check("salinan tamu otomatis ke clipboard host",clipboardText(hostBoard).equals("balasan\ndari tamu"));
+            Thread.sleep(1100);
+            check("tidak ada pengiriman balik",server.readSync().revision()==2 && error.get()==null);
+            check("clipboard browser terpisah",server.clipboard().equals(manual));
+            peerBoard.setContents(new StringSelection("x".repeat(65537)),null);
+            Thread.sleep(1100);
+            check("salinan terlalu besar dilewati",server.readSync().revision()==2);
+        }
+        peerBoard.setContents(new StringSelection("setelah dimatikan"),null);
+        Thread.sleep(650);
+        check("berhenti memantau setelah dimatikan",server.readSync().revision()==2);
+        server.disableSync();server.enableSync();
+        try {peer.writeSync(epoch,"terlambat");throw new AssertionError("Penulisan dari sesi lama");}
+        catch(IOException e){check("mode baru menolak kiriman lama",e.getMessage().contains("409") && server.readSync().revision()==0);}
+        server.disableSync();peer.disconnect();
     }
     private void interruption() throws Exception {
         for(boolean cancel:List.of(true,false)){

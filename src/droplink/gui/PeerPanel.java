@@ -29,11 +29,13 @@ final class PeerPanel extends JPanel {
     private DesktopClient client;
     private Session session;
     private boolean busy;
+    private final JCheckBox peerSync;
 
-    PeerPanel(TransferManager manager,Supplier<Path> folder) {
+    PeerPanel(TransferManager manager,Supplier<Path> folder,ClipboardMode clipboardMode) {
         super(new BorderLayout(8,8));
         this.manager=manager;
         this.folder=folder;
+        peerSync=clipboardMode.toggle(() -> client,status::setText);
         setBorder(BorderFactory.createEmptyBorder(24,24,24,24));
         status.putClientProperty("html.disable",true);
         JLabel title=new JLabel("Hubungkan ke laptop");
@@ -56,13 +58,17 @@ final class PeerPanel extends JPanel {
         JPanel actions=new JPanel(new GridLayout(0,1));
         actions.add(line(download,upload));
         actions.add(line(sendText,copyText));
+        actions.add(line(peerSync));
         add(actions,BorderLayout.SOUTH);
         connect.addActionListener(e -> connect());
         code.addActionListener(e -> connect.doClick());
-        disconnect.addActionListener(e -> work("Memutuskan sesi…",() -> {
+        disconnect.addActionListener(e -> {
+            clipboardMode.stop(peerSync);
+            work("Memutuskan sesi…",() -> {
             try { client.disconnect(); return "Sesi diputuskan."; }
             catch(IOException ex) {return "Koneksi lokal ditutup. Host tidak merespons.";}
-        },message -> {client=null; session=null; files.setListData(new Item[0]);status.setText(message);}));
+        },message -> {client=null; session=null; files.setListData(new Item[0]);status.setText(message);});
+        });
         refresh.addActionListener(e -> work("Mengambil daftar…",client::refresh,this::display));
         files.addListSelectionListener(e -> controls());
         upload.addActionListener(e -> chooseUpload());
@@ -109,6 +115,7 @@ final class PeerPanel extends JPanel {
         download.setEnabled(live && files.getSelectedValue()!=null);
         sendText.setEnabled(live && session.clipboard());
         copyText.setEnabled(sendText.isEnabled());
+        peerSync.setEnabled(peerSync.isSelected() || (live && session.clipboard()));
     }
 
     private void chooseUpload() {
