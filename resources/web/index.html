@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DropLink · Transfer lokal</title><link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script></head>
+<body><header><strong><i aria-hidden="true">↗</i> DropLink</strong><span id="connection">Menghubungkan…</span></header>
+<main><h1 id="device">Transfer lokal</h1><p>File Transfer &amp; Clipboard Sharing melalui jaringan lokal</p>
+<section id="login" hidden><h2>Hubungkan perangkat</h2><form><label for="code">Kode akses dari desktop</label>
+<input id="code" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"><button>Hubungkan</button></form></section>
+<div id="workspace" hidden><nav aria-label="Fitur"><button id="fileTab">File Transfer</button><button data-tab="clip">Clipboard Sharing</button></nav>
+<nav id="fileActions" aria-label="Transfer file"><button data-tab="receive">Terima</button><button data-tab="send">Kirim</button></nav>
+<aside id="arrival" hidden role="status"><span id="arrivalText"></span> <button id="viewFiles">Lihat file</button></aside>
+<section id="receive"><h2>File dari desktop</h2><div id="files" aria-live="polite"></div><a id="zip" href="/download-all" hidden>Unduh semua (.zip)</a></section>
+<section id="send" hidden><h2>Kirim ke desktop</h2><p id="sendhelp"></p><div class="actions"><button id="pick">Pilih file</button><button id="gallery">Pilih foto atau video</button></div>
+<input id="allfiles" type="file" multiple hidden><input id="media" type="file" accept="image/*,video/*" multiple hidden>
+<ul id="queue"></ul><button id="upload">Kirim ke desktop</button><button id="abort" hidden>Batalkan antrean</button>
+<progress id="progress" max="100" value="0" hidden></progress><p id="bytes"></p></section>
+<section id="clip" hidden><h2>Clipboard bersama</h2><p>Teks terakhir tersedia untuk perangkat yang terhubung hingga sesi berakhir.</p>
+<label for="shared">Teks dari sesi</label><textarea id="shared" readonly></textarea><button id="copy">Salin</button>
+<div id="clipwrite"><label for="draft">Teks untuk dibagikan</label><textarea id="draft" placeholder="Tempel teks di sini"></textarea><button id="paste">Tempel</button> <button id="publish">Bagikan teks</button></div><div id="broadcastHelp" hidden><p>Broadcast dari host. Ketuk Salin untuk menggunakan teks.</p>
+<label for="clipHistory">Riwayat broadcast</label><select id="clipHistory"></select>
+<button id="recall">Salin pilihan</button><button id="clearClips">Hapus riwayat lokal</button></div></section>
+<button class="quiet" id="logout">Keluar dari sesi</button></div><p id="notice" role="status"></p>
+<footer>HTTP lokal · Gunakan Wi-Fi atau hotspot tepercaya.</footer></main></body></html>
