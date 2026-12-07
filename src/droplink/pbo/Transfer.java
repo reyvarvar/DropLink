@@ -5,7 +5,6 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Satu objek menyimpan progres dan status satu pengiriman atau penerimaan file. */
 public abstract class Transfer {
     public enum Status { Pending, Connecting, Transferring, Completed, Failed, Cancelled }
     public final UUID id = UUID.randomUUID();
@@ -20,12 +19,12 @@ public abstract class Transfer {
     private final Runnable disconnect;
 
     protected Transfer(String name, long total, Runnable disconnect) {
+        assert name != null && !name.isBlank() : "Nama transfer kosong";
         this.name = name;
         this.total = total;
         this.disconnect = disconnect;
     }
 
-    // Subclass menentukan arah yang ditampilkan di GUI dan disimpan ke riwayat.
     public abstract String direction();
     public long bytes() { return bytes; }
     public Status status() { return status; }
