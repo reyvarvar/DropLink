@@ -35,6 +35,11 @@ public final class MainFrame extends JFrame {
     private final JLabel status=new JLabel("Siap"), summary=new JLabel(), receive=new JLabel();
     private final JLabel diagnostic=new JLabel("Mulai sesi untuk menguji alamat laptop.");
     private final ClipboardMode clipboardMode=new ClipboardMode();
+    private final PeerPanel peer=new PeerPanel(manager,() -> settings.folder(),clipboardMode);
+    private final JPanel roleBar=new JPanel(new FlowLayout(FlowLayout.LEFT,8,4));
+    private final JToggleButton hostRole=new JToggleButton("Jadi host",true);
+    private final JToggleButton guestRole=new JToggleButton("Gabung ke laptop lain");
+    private String currentFeature="Kirim";
     private final JComboBox<ClipboardChannel.Mode> hostSync=new JComboBox<>(ClipboardChannel.Mode.values());
     private final JLabel online=new JLabel(), modeHelp=new JLabel();
     private final BroadcastPanel broadcasts=new BroadcastPanel(() -> {if(server!=null) server.history.clear();});
@@ -87,15 +92,25 @@ public final class MainFrame extends JFrame {
         }
         JPopupMenu menu=new JPopupMenu();
         for(String name:List.of("Laptop lain","Riwayat","Pengaturan","Status jaringan")){
-            JMenuItem item=new JMenuItem(name);item.addActionListener(e -> showPage(name));menu.add(item);
+            JMenuItem item=new JMenuItem(name);item.addActionListener(e -> {
+                if(name.equals("Laptop lain")) {guestRole.setSelected(true);showPage(currentFeature);}
+                else showPage(name);
+            });menu.add(item);
         }
         JButton more=StudioStyle.button("Lainnya");
         more.addActionListener(e -> menu.show(more,0,more.getHeight()));
         navigation.put("Lainnya",more);tabs.add(more);bar.add(tabs,BorderLayout.EAST);
-        add(bar,BorderLayout.NORTH);add(pages);
+        ButtonGroup roles=new ButtonGroup();roles.add(hostRole);roles.add(guestRole);
+        roleBar.setBorder(BorderFactory.createEmptyBorder(2,20,2,20));
+        roleBar.add(hostRole);roleBar.add(guestRole);
+        hostRole.addActionListener(e -> showPage(currentFeature));
+        guestRole.addActionListener(e -> showPage(currentFeature));
+        JPanel header=new JPanel(new BorderLayout());
+        header.add(bar,BorderLayout.NORTH);header.add(roleBar,BorderLayout.SOUTH);
+        add(header,BorderLayout.NORTH);add(pages);
         status.putClientProperty("html.disable",true); status.setOpaque(true); status.setBackground(Color.WHITE);
         status.setForeground(StudioStyle.MUTED);status.setBorder(BorderFactory.createEmptyBorder(8,18,8,18)); add(status,BorderLayout.SOUTH);
-        perform(this::networks); home(); pages.add(new PeerPanel(manager,() -> settings.folder(),clipboardMode),"Laptop lain"); send(); receive(); clipboardPage(); history(); settings();
+        perform(this::networks); home(); pages.add(peer,"Laptop lain"); send(); receive(); clipboardPage(); history(); settings();
         key("control O",this::choose); key("control L",this::copyLink);
         addWindowListener(new WindowAdapter(){public void windowClosing(WindowEvent e){
             if (stop()) {clipboardMode.close();timer.stop(); dispose();}
@@ -141,9 +156,18 @@ public final class MainFrame extends JFrame {
         r.setMaximumSize(new Dimension(Integer.MAX_VALUE,r.getPreferredSize().height)); p.add(r);
     }
     private void showPage(String name) {
-        pageName=name; cards.show(pages,name);
+        String feature=name.equals("Terima") ? "Kirim" : name;
+        boolean featurePage=feature.equals("Kirim") || feature.equals("Clipboard");
+        roleBar.setVisible(featurePage);
+        if(featurePage) currentFeature=feature;
+        pageName=name;
+        if(featurePage && guestRole.isSelected()) {
+            peer.showFeature(feature);
+            pageName="Laptop lain";
+        }
+        cards.show(pages,pageName);
         navigation.forEach((key,b) -> {
-            boolean selected=key.equals(name) || (name.equals("Terima") ? key.equals("Kirim") : key.equals("Lainnya") && !navigation.containsKey(name));
+            boolean selected=key.equals(featurePage ? feature : "Lainnya");
             b.setBackground(selected ? new Color(0x384866) : INK);
             b.setForeground(selected ? Color.WHITE : new Color(0xcbd5e1));
         });
@@ -306,7 +330,7 @@ public final class MainFrame extends JFrame {
     private void choose() {
         if(!canShare()) return;
         JFileChooser picker=new JFileChooser(); picker.setMultiSelectionEnabled(true);
-        if(picker.showOpenDialog(this)==JFileChooser.APPROVE_OPTION) {showPage("Kirim"); addFiles(Arrays.asList(picker.getSelectedFiles()));}
+        if(picker.showOpenDialog(this)==JFileChooser.APPROVE_OPTION) {hostRole.setSelected(true);showPage("Kirim"); addFiles(Arrays.asList(picker.getSelectedFiles()));}
     }
     private boolean canShare() {
         if(settings.downloads()) return true;

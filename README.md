@@ -60,11 +60,11 @@ Suite membuat direktori sementara, menggunakan HTTP Client JDK, memeriksa byte h
 
 Jalankan JAR di kedua laptop pada jaringan lokal yang sama. Di laptop host, klik **Pilih file untuk dibagikan**. Sesi dimulai setelah file dipilih. Untuk menerima kiriman selama sesi ini, buka **File Transfer → Terima file → Terima kiriman dari HP**.
 
-Di laptop kedua, buka **Lainnya → Laptop lain**, tempel alamat host, masukkan kode sesi, lalu tekan **Hubungkan**. Pilih file di daftar dan tekan **Ambil file** untuk menyimpannya di folder penerimaan laptop ini. Gunakan **Kirim file…** untuk mengunggah file ke host. **Segarkan daftar** menampilkan perubahan pilihan host. **Kirim teks salinan** dan **Salin teks dari sesi** menghubungkan clipboard kedua laptop saat kode akses aktif. Tekan **Putuskan** setelah selesai.
+Di laptop kedua, buka **File Transfer → Gabung ke laptop lain**, tempel alamat host, masukkan kode sesi, lalu tekan **Hubungkan**. Pilih file di daftar dan tekan **Ambil file** untuk menyimpannya di folder penerimaan laptop ini. Gunakan **Kirim file…** untuk mengunggah file ke host. **Segarkan daftar** menampilkan perubahan pilihan host. **Kirim teks salinan** dan **Salin teks dari sesi** menghubungkan clipboard kedua laptop saat kode akses aktif. Tekan **Putuskan** setelah selesai.
 
 ### Clipboard Sharing
 
-Di host, buka **Clipboard Sharing → Mulai sesi** dengan kode akses. Sesi clipboard bisa dimulai tanpa memilih file. Di laptop penerima, buka **Lainnya → Laptop lain**, masukkan alamat dan kode, lalu buka tab **Clipboard Sharing**.
+Di host, buka **Clipboard Sharing → Jadi host → Mulai sesi** dengan kode akses. Sesi clipboard bisa dimulai tanpa memilih file. Di laptop penerima, buka **Clipboard Sharing → Gabung ke laptop lain**, masukkan alamat dan kode sesi, lalu klik **Hubungkan**. Berpindah antara File Transfer dan Clipboard Sharing memakai koneksi yang sama.
 
 | Mode host | Cara memakai |
 |---|---|

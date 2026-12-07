@@ -16,6 +16,8 @@ import java.util.function.Supplier;
 import javax.swing.*;
 
 final class PeerPanel extends JPanel {
+    private final CardLayout featureLayout=new CardLayout();
+    private final JPanel features=new JPanel(featureLayout);
     private final JTextField link=new JTextField(27);
     private final JPasswordField code=new JPasswordField(7);
     private final JButton connect=new JButton("Hubungkan"), disconnect=new JButton("Putuskan");
@@ -76,8 +78,7 @@ final class PeerPanel extends JPanel {
         JPanel clipPanel=new JPanel();clipPanel.setLayout(new BoxLayout(clipPanel,BoxLayout.Y_AXIS));
         clipPanel.add(line(modeLabel,peerSync));
         clipPanel.add(new JScrollPane(latest));clipPanel.add(line(copyLatest,sendText,copyText));clipPanel.add(previews);
-        JTabbedPane features=new JTabbedPane();features.addTab("File Transfer",filePanel);
-        features.addTab("Clipboard Sharing",clipPanel);add(features);
+        features.add(filePanel,"Kirim");features.add(clipPanel,"Clipboard");add(features);
         connect.addActionListener(e -> connect());
         code.addActionListener(e -> connect.doClick());
         disconnect.addActionListener(e -> {
@@ -102,6 +103,8 @@ final class PeerPanel extends JPanel {
         }));
         controls();
     }
+
+    void showFeature(String feature) {featureLayout.show(features,feature);}
 
     private static JPanel line(Component... parts) {
         JPanel p=new JPanel(new FlowLayout(FlowLayout.LEFT));
