@@ -1,0 +1,18 @@
+Pembagian Kontribusi Kelompok 5
+Proyek: DropLink (Aplikasi Transfer File & Clipboard Jaringan Lokal)
+Mata Kuliah: Pemrograman Berorientasi Objek (PBO) — Informatika UNS 2026
+
+1.Mohammad Ardewa Nanda Prayudia (L0125021)
+Membuat kode bagian antarmuka dan tampilan web (PanelTransfer.java, SyncClipboard.java, Tema.java, index.html, style.css, app.js).
+Menyusun laporan makalah proyek.
+Membantu penyusunan slide presentasi (PPT).
+
+2. Reyhan Diandra Alvaro (L0125029)
+Mencetuskan ide dan konsep awal aplikasi.
+Membuat kode bagian logika inti dan backend (koneksi, model, util) serta build file DropLink.jar.
+Membantu penyusunan slide presentasi (PPT) dan laporan.
+
+3. Tunjung Irawan (L0125138)
+Membuat kode bagian frame utama dan fitur sesi (MainFrame.java, KodeQr.java, ModeClipboard.java, PanelPerangkat.java, PanelRiwayat.java).
+Menyusun slide presentasi (PPT).
+Membantu penyusunan laporan makalah proyek.
