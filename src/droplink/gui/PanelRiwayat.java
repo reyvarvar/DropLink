@@ -1,6 +1,6 @@
 package droplink.gui;
 
-import droplink.jaringan.BroadcastHistory;
+import droplink.model.RiwayatPesan;
 import java.awt.*;
 import java.awt.datatransfer.StringSelection;
 import java.time.ZoneId;
@@ -8,11 +8,11 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import javax.swing.*;
 
-final class BroadcastPanel extends JPanel {
+final class PanelRiwayat extends JPanel {
     private static final DateTimeFormatter TIME=DateTimeFormatter.ofPattern("HH:mm:ss").withZone(ZoneId.systemDefault());
     private final JComboBox<String> previews=new JComboBox<>();
-    private List<BroadcastHistory.Entry> entries=List.of();
-    BroadcastPanel(Runnable clear) {
+    private List<RiwayatPesan.Entry> entries=List.of();
+    PanelRiwayat(Runnable clear) {
         super(new FlowLayout(FlowLayout.LEFT));
         setOpaque(false);
         add(new JLabel("Riwayat broadcast"));
@@ -32,7 +32,7 @@ final class BroadcastPanel extends JPanel {
         erase.addActionListener(e -> {clear.run();showEntries(List.of());});
         add(copy);add(erase);
     }
-    void showEntries(List<BroadcastHistory.Entry> next) {
+    void showEntries(List<RiwayatPesan.Entry> next) {
         if(entries.equals(next)) return;
         entries=next;previews.removeAllItems();
         for(var entry:entries) {

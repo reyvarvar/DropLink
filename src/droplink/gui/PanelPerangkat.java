@@ -1,9 +1,11 @@
 package droplink.gui;
 
-import droplink.jaringan.*;
-import droplink.jaringan.DesktopClient.Item;
-import droplink.jaringan.DesktopClient.Session;
-import droplink.koleksi.TransferManager;
+import droplink.model.RiwayatPesan;
+
+import droplink.koneksi.*;
+import droplink.koneksi.ClientLaptop.Item;
+import droplink.koneksi.ClientLaptop.Session;
+import droplink.model.DaftarTransfer;
 import java.awt.*;
 import java.awt.datatransfer.*;
 import java.io.File;
@@ -15,7 +17,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import javax.swing.*;
 
-final class PeerPanel extends JPanel {
+final class PanelPerangkat extends JPanel {
     private final CardLayout featureLayout=new CardLayout();
     private final JPanel features=new JPanel(featureLayout);
     private final JTextField link=new JTextField(27);
@@ -27,20 +29,20 @@ final class PeerPanel extends JPanel {
     private final JLabel status=new JLabel("Masukkan alamat dan kode sesi dari laptop host.");
     private final JList<Item> files=new JList<>();
     private final Supplier<Path> folder;
-    private final TransferManager manager;
-    private DesktopClient client;
+    private final DaftarTransfer manager;
+    private ClientLaptop client;
     private Session session;
     private boolean busy;
     private final JCheckBox peerSync=new JCheckBox("Otomatis salin teks sesi ke clipboard");
     private final JLabel modeLabel=new JLabel("Clipboard: belum terhubung");
     private final JTextArea latest=new JTextArea(2,42);
-    private final BroadcastHistory history=new BroadcastHistory();
-    private final BroadcastPanel previews=new BroadcastPanel(history::clear);
-    private ClipboardChannel.Value last;
-    private final ClipboardMode clipboardMode;
+    private final RiwayatPesan history=new RiwayatPesan();
+    private final PanelRiwayat previews=new PanelRiwayat(history::clear);
+    private DataClipboard.Value last;
+    private final ModeClipboard clipboardMode;
     private final JButton copyLatest=new JButton("Salin teks terakhir");
 
-    PeerPanel(TransferManager manager,Supplier<Path> folder,ClipboardMode clipboardMode) {
+    PanelPerangkat(DaftarTransfer manager,Supplier<Path> folder,ModeClipboard clipboardMode) {
         super(new BorderLayout(8,8));
         this.manager=manager;
         this.folder=folder;
@@ -113,8 +115,8 @@ final class PeerPanel extends JPanel {
     }
 
     private void connect() {
-        DesktopClient next;
-        try { next=new DesktopClient(link.getText()); }
+        ClientLaptop next;
+        try { next=new ClientLaptop(link.getText()); }
         catch(IllegalArgumentException ex) {status.setText("Masukkan alamat HTTP dari laptop host.");return;}
         String access=new String(code.getPassword());
         code.setText("");
@@ -126,7 +128,7 @@ final class PeerPanel extends JPanel {
         });
     }
 
-    private void received(ClipboardChannel.Value value) {
+    private void received(DataClipboard.Value value) {
         if(last!=null && !last.epoch().equals(value.epoch())) {
             peerSync.setSelected(false);
             try {clipboardMode.automatic(false);} catch(IOException ignored) {}
@@ -134,7 +136,7 @@ final class PeerPanel extends JPanel {
         last=value;
         modeLabel.setText("Mode host: "+value.mode());
         latest.setText(value.text());
-        if(value.mode()==ClipboardChannel.Mode.BROADCAST && value.revision()>0) {
+        if(value.mode()==DataClipboard.Mode.BROADCAST && value.revision()>0) {
             history.add(value.text());previews.showEntries(history.entries());
         }
         controls();
@@ -156,11 +158,11 @@ final class PeerPanel extends JPanel {
         refresh.setEnabled(live);disconnect.setEnabled(live);
         upload.setEnabled(live && session.uploads());
         download.setEnabled(live && files.getSelectedValue()!=null);
-        boolean broadcast=last!=null && last.mode()==ClipboardChannel.Mode.BROADCAST;
+        boolean broadcast=last!=null && last.mode()==DataClipboard.Mode.BROADCAST;
         sendText.setEnabled(live && session.clipboard() && !broadcast);
         copyText.setEnabled(live && session.clipboard());
         copyLatest.setEnabled(last!=null && last.revision()>0);
-        peerSync.setEnabled(last!=null && last.mode()!=ClipboardChannel.Mode.DISABLED);
+        peerSync.setEnabled(last!=null && last.mode()!=DataClipboard.Mode.DISABLED);
         peerSync.setText(broadcast ? "Otomatis salin broadcast" : "Sinkronkan clipboard dua arah");
         copyLatest.setVisible(broadcast);
         copyText.setVisible(!broadcast);sendText.setVisible(!broadcast);

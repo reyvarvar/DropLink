@@ -1,11 +1,11 @@
-package droplink.jaringan;
+package droplink.koneksi;
 
 import com.sun.net.httpserver.*;
-import droplink.pbo.*;
-import droplink.koleksi.TransferManager;
-import droplink.teks.FileNames;
-import droplink.koleksi.TransferManager.Shared;
-import droplink.io.LocalStorage.Settings;
+import droplink.model.*;
+import droplink.model.DaftarTransfer;
+import droplink.util.ValidasiFile;
+import droplink.model.DaftarTransfer.Shared;
+import droplink.util.Penyimpanan.Settings;
 import java.io.*;
 import java.net.*;
 import java.nio.file.*;
@@ -17,8 +17,8 @@ import java.util.stream.Collectors;
 import java.util.zip.*;
 import static java.nio.charset.StandardCharsets.UTF_8;
 
-public final class LocalServer implements AutoCloseable, ClipboardChannel {
-    private final TransferManager manager;
+public final class ServerLokal implements AutoCloseable, DataClipboard {
+    private final DaftarTransfer manager;
     private final Settings settings;
     private final HttpServer server;
     private final ThreadPoolExecutor workers;
@@ -40,7 +40,7 @@ public final class LocalServer implements AutoCloseable, ClipboardChannel {
             try {writeSync(sync.epoch(),text);} catch(IOException e) {throw new IllegalStateException(e);}
         } else clipboard = text;
     }
-    public final BroadcastHistory history=new BroadcastHistory();
+    public final RiwayatPesan history=new RiwayatPesan();
     private Value sync;
     private final Deque<Value> recentBroadcasts=new ArrayDeque<>();
     public synchronized Mode mode() {return sync==null ? Mode.DISABLED : sync.mode();}
@@ -136,7 +136,7 @@ public final class LocalServer implements AutoCloseable, ClipboardChannel {
     }
     private volatile boolean running = true;
 
-    public LocalServer(TransferManager manager, Settings settings) throws IOException {
+    public ServerLokal(DaftarTransfer manager, Settings settings) throws IOException {
         this.manager = manager;
         this.settings = settings;
         if (settings.uploads()) allowUploads();
@@ -332,7 +332,7 @@ public final class LocalServer implements AutoCloseable, ClipboardChannel {
     private static void asset(HttpExchange x,String path) throws IOException {
         String file = path.equals("/") ? "/index.html" : path;
         String type = file.endsWith(".html") ? "text/html" : file.endsWith(".css") ? "text/css" : "text/javascript";
-        try (var in = LocalServer.class.getResourceAsStream("/web"+file)) {
+        try (var in = ServerLokal.class.getResourceAsStream("/web"+file)) {
             if (in == null) throw new Problem(500,"Resource web tidak ditemukan");
             reply(x,200,type,new String(in.readAllBytes(),UTF_8));
         }
@@ -346,13 +346,13 @@ public final class LocalServer implements AutoCloseable, ClipboardChannel {
     private void upload(HttpExchange x) throws IOException {
         String raw = x.getRequestHeaders().getFirst("X-File-Name");
         if (raw == null) throw new Problem(400,"Nama file diperlukan");
-        String name = FileNames.validate(URLDecoder.decode(raw,UTF_8));
+        String name = ValidasiFile.validate(URLDecoder.decode(raw,UTF_8));
         String header = x.getRequestHeaders().getFirst("Content-Length");
         long length = header==null ? -1 : Long.parseLong(header);
         if (length>settings.limit()) throw new Problem(413,"File melebihi batas ukuran");
         Path folder = settings.folder().toRealPath();
         if (length>Files.getFileStore(folder).getUsableSpace()) throw new Problem(507,"Ruang disk tidak cukup");
-        Transfer t = new IncomingTransfer(name,length,x::close);
+        Transfer t = new TransferMasuk(name,length,x::close);
         manager.track(t);
         Path temp = null;
         try {
@@ -384,7 +384,7 @@ public final class LocalServer implements AutoCloseable, ClipboardChannel {
         long total = 0;
         for (Shared f : files) { f.verify(); total += f.size(); }
         String name = archive ? "DropLink-"+LocalDate.now()+".zip" : files.get(0).name();
-        Transfer t = new OutgoingTransfer(name,total,x::close);
+        Transfer t = new TransferKeluar(name,total,x::close);
         manager.track(t);
         try {
             t.begin();
@@ -414,7 +414,7 @@ public final class LocalServer implements AutoCloseable, ClipboardChannel {
                 for (Shared f : files) {
                     String base = f.name().replaceAll("[\\\\/:\\p{Cntrl}]","_");
                     String entry = base;
-                    for (int i=1; !names.add(entry.toLowerCase(Locale.ROOT)); i++) entry = FileNames.numbered(base,i);
+                    for (int i=1; !names.add(entry.toLowerCase(Locale.ROOT)); i++) entry = ValidasiFile.numbered(base,i);
                     zip.putNextEntry(new ZipEntry(entry));
                     stream(f,t,zip);
                     zip.closeEntry();

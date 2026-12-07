@@ -1,14 +1,13 @@
-package droplink.koleksi;
+package droplink.model;
 
-import droplink.pbo.*;
-import droplink.io.LocalStorage;
-import droplink.teks.FileNames;
+import droplink.util.Penyimpanan;
+import droplink.util.ValidasiFile;
 import java.io.*;
 import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
-public final class TransferManager {
+public final class DaftarTransfer {
     public record Shared(UUID id, Path path, long size, String type, long modified) {
         public String name() { return path.getFileName().toString(); }
         public void verify() throws IOException {
@@ -18,10 +17,10 @@ public final class TransferManager {
     }
     private final Map<UUID,Shared> shared = new LinkedHashMap<>();
     private final Map<UUID,Transfer> active = new ConcurrentHashMap<>();
-    public final LocalStorage storage;
+    public final Penyimpanan storage;
     private volatile long revision;
     private volatile String warning = "";
-    public TransferManager(LocalStorage storage) { this.storage = storage; }
+    public DaftarTransfer(Penyimpanan storage) { this.storage = storage; }
     public static Shared inspect(Path file) throws IOException {
         Path path = file.toRealPath();
         if (!Files.isRegularFile(path) || !Files.isReadable(path)) throw new IOException("Pilih file yang dapat dibaca");
@@ -50,9 +49,9 @@ public final class TransferManager {
 
     public synchronized Path publish(Path temp,String name) throws IOException {
         Path folder = temp.getParent();
-        FileNames.validate(name);
+        ValidasiFile.validate(name);
         for (int i=0;;i++) {
-            Path target = folder.resolve(FileNames.numbered(name,i)).normalize();
+            Path target = folder.resolve(ValidasiFile.numbered(name,i)).normalize();
             if (!target.getParent().equals(folder)) throw new IOException("Folder tujuan tidak valid");
             try { return Files.move(temp,target); }
             catch (FileAlreadyExistsException e) { /* Preserve both files. */ }

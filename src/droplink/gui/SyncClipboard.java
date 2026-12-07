@@ -1,7 +1,7 @@
 package droplink.gui;
 
-import droplink.jaringan.*;
-import droplink.jaringan.ClipboardChannel.*;
+import droplink.koneksi.*;
+import droplink.koneksi.DataClipboard.*;
 import java.awt.datatransfer.*;
 import java.io.IOException;
 import java.util.Objects;
@@ -10,9 +10,9 @@ import java.util.function.Consumer;
 import javax.swing.SwingUtilities;
 import static java.nio.charset.StandardCharsets.UTF_8;
 
-public final class ClipboardSync implements AutoCloseable {
+public final class SyncClipboard implements AutoCloseable {
     private final Clipboard clipboard;
-    private final ClipboardChannel channel;
+    private final DataClipboard channel;
     private final Consumer<String> failed;
     private final Consumer<Value> received;
     private final ScheduledExecutorService worker=Executors.newSingleThreadScheduledExecutor(r -> {
@@ -26,10 +26,10 @@ public final class ClipboardSync implements AutoCloseable {
     private int failures;
     private volatile boolean closed;
 
-    public ClipboardSync(Clipboard clipboard,ClipboardChannel channel,Consumer<String> failed) throws IOException {
+    public SyncClipboard(Clipboard clipboard,DataClipboard channel,Consumer<String> failed) throws IOException {
         this(clipboard,channel,true,v -> {},failed);
     }
-    public ClipboardSync(Clipboard clipboard,ClipboardChannel channel,boolean automatic,Consumer<Value> received,
+    public SyncClipboard(Clipboard clipboard,DataClipboard channel,boolean automatic,Consumer<Value> received,
                          Consumer<String> failed) throws IOException {
         this.clipboard=clipboard;
         this.channel=channel;
@@ -39,7 +39,7 @@ public final class ClipboardSync implements AutoCloseable {
         worker.execute(this::poll);
     }
     public synchronized void setAutomatic(boolean enabled) throws IOException {
-        boolean receiver=seen!=null && seen.mode()==Mode.BROADCAST && channel instanceof DesktopClient;
+        boolean receiver=seen!=null && seen.mode()==Mode.BROADCAST && channel instanceof ClientLaptop;
         local=enabled && !receiver ? readText() : null;
         automatic=enabled;
         copyLatest=enabled;
@@ -63,7 +63,7 @@ public final class ClipboardSync implements AutoCloseable {
         }
         if(changed) report(value);
         if(!automatic || value.mode()==Mode.DISABLED) {seen=value;return null;}
-        if(value.mode()==Mode.BROADCAST && channel instanceof DesktopClient) {
+        if(value.mode()==Mode.BROADCAST && channel instanceof ClientLaptop) {
             if((changed || copyLatest) && value.revision()>0)
                 clipboard.setContents(new StringSelection(value.text()),null);
             seen=value;copyLatest=false;return null;
@@ -71,7 +71,7 @@ public final class ClipboardSync implements AutoCloseable {
         String now=readText();
         String outgoing=null;
         if(!Objects.equals(now,local)) {
-            if(now!=null && now.length()<=LocalServer.CLIP_LIMIT && now.getBytes(UTF_8).length<=LocalServer.CLIP_LIMIT)
+            if(now!=null && now.length()<=ServerLokal.CLIP_LIMIT && now.getBytes(UTF_8).length<=ServerLokal.CLIP_LIMIT)
                 outgoing=now;
             if(outgoing==null) local=now;
         } else if(changed && seen!=null && value.revision()>0 && value.mode()==Mode.TWO_WAY) {

@@ -34,12 +34,10 @@ jar --create --file dist/DropLink.jar --main-class droplink.Main -C out droplink
 ```text
 src/droplink/
   Main.java    titik masuk aplikasi
-  pbo/         kelas transfer dan turunannya
-  teks/        pengolahan nama file
-  koleksi/     daftar file dan transfer aktif
-  io/          pengaturan dan riwayat
-  gui/         tampilan Swing
-  jaringan/    server dan koneksi antarlaptop
+  gui/         jendela Swing, panel, tema, QR, dan sinkronisasi clipboard
+  model/       transfer masuk dan keluar, daftar transfer, dan riwayat pesan
+  koneksi/     server lokal, klien laptop, jaringan, dan pertukaran teks
+  util/        penyimpanan lokal dan validasi nama file
 resources/web/ halaman untuk browser HP
 dist/          JAR aplikasi
 ```
@@ -49,15 +47,15 @@ dist/          JAR aplikasi
 | Pertemuan | Materi | Contoh di DropLink |
 |---|---|---|
 | 1 | Pengenalan PBO | Objek `Transfer` menyimpan progres dan menghitung kecepatan lewat `speed()`. |
-| 2 | Class & Object | Setiap unggahan membuat objek `IncomingTransfer` dengan ID dan progres sendiri. |
+| 2 | Class & Object | Setiap unggahan membuat objek `TransferMasuk` dengan ID dan progres sendiri. |
 | 3 | Variabel Java | Di `copy()`, `int n` menyimpan ukuran satu pembacaan dan `long bytes` mencatat total yang sudah ditulis. |
-| 4 | Inheritance | `IncomingTransfer` dan `OutgoingTransfer` mewarisi `copy()` dari `Transfer`. |
+| 4 | Inheritance | `TransferMasuk` dan `TransferKeluar` mewarisi `copy()` dari `Transfer`. |
 | 5 | Encapsulation | Status transfer bersifat `private`. GUI membacanya lewat `status()`. |
-| 6 | Polymorphism | Saat riwayat memanggil `t.direction()`, hasilnya mengikuti jenis objek yang dikirim ke `LocalStorage.record()`. |
+| 6 | Polymorphism | Saat riwayat memanggil `t.direction()`, hasilnya mengikuti jenis objek yang dikirim ke `Penyimpanan.record()`. |
 | 7 | Abstraction | Kelas abstrak `Transfer` menyediakan logika penyalinan. Tiap kelas turunan menentukan arah melalui `direction()`. |
-| 8 | String | `FileNames.numbered()` memisahkan ekstensi untuk membentuk nama seperti `Laporan (1).pdf`. |
-| 9 | Generics & Collections | `TransferManager` memakai `Map<UUID, Transfer>` untuk mencari transfer aktif berdasarkan ID. |
-| 10 | Exceptions & Assertions | `FileNames.validate()` melempar `IllegalArgumentException` untuk nama file yang tidak valid. Konstruktor `Transfer` memakai `assert` untuk memeriksa bahwa nama transfer terisi. Aktifkan dengan `java -ea -jar dist/DropLink.jar`. [FileNames.java](src/droplink/teks/FileNames.java) · [Transfer.java](src/droplink/pbo/Transfer.java) |
+| 8 | String | `ValidasiFile.numbered()` memisahkan ekstensi untuk membentuk nama seperti `Laporan (1).pdf`. |
+| 9 | Generics & Collections | `DaftarTransfer` memakai `Map<UUID, Transfer>` untuk mencari transfer aktif berdasarkan ID. |
+| 10 | Exceptions & Assertions | `ValidasiFile.validate()` melempar `IllegalArgumentException` untuk nama file yang tidak valid. Konstruktor `Transfer` memakai `assert` untuk memeriksa bahwa nama transfer terisi. Aktifkan dengan `java -ea -jar dist/DropLink.jar`. [ValidasiFile.java](src/droplink/util/ValidasiFile.java) · [Transfer.java](src/droplink/model/Transfer.java) |
 | 11 | Java IO | `Transfer.copy()` membaca dari `InputStream` dan menulis ke `OutputStream` dengan buffer 64 KiB. |
 | 12 | Java GUI | `MainFrame` menyusun jendela Swing untuk memilih file dan melihat progres. |
 | 13 | Event GUI | Klik tombol pilih file memanggil `choose()` dan membuka `JFileChooser`. |

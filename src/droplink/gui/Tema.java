@@ -4,10 +4,10 @@ import java.awt.*;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 
-final class StudioStyle {
+final class Tema {
     static final Color NAVY=new Color(0x19253d), PURPLE=new Color(0x5142c9), PALE=new Color(0xedeafa);
     static final Color BORDER=new Color(0xd9dfe9), MUTED=new Color(0x536277);
-    private StudioStyle() {}
+    private Tema() {}
 
     static JButton button(String text) {
         JButton b=new JButton(text) {

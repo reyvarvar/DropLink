@@ -1,13 +1,13 @@
 package droplink.gui;
 
-import droplink.pbo.Transfer;
+import droplink.model.Transfer;
 import java.awt.*;
 import javax.swing.*;
 
-final class TransferPanel extends JPanel {
+final class PanelTransfer extends JPanel {
     private final JLabel text = new JLabel();
     private final JProgressBar progress = new JProgressBar();
-    TransferPanel(Transfer t) {
+    PanelTransfer(Transfer t) {
         super(new BorderLayout(8,4));
         setOpaque(false);
         add(text,BorderLayout.NORTH);

@@ -6,12 +6,12 @@ import java.nio.charset.StandardCharsets;
 import javax.swing.ImageIcon;
 
 /** QR version 2-L, byte mode, mask 0. Its 32-byte capacity fits every IPv4 session URL. */
-final class ConnectionQr {
+final class KodeQr {
     private static final int SIZE=25;
     private final boolean[][] modules=new boolean[SIZE][SIZE], reserved=new boolean[SIZE][SIZE];
 
     static ImageIcon icon(String url) {
-        ConnectionQr qr=new ConnectionQr();
+        KodeQr qr=new KodeQr();
         qr.layout();
         qr.placeData(codewords(url));
         int scale=4, side=(SIZE+8)*scale;

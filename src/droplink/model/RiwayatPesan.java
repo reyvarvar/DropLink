@@ -1,9 +1,9 @@
-package droplink.jaringan;
+package droplink.model;
 
 import java.time.Instant;
 import java.util.*;
 
-public final class BroadcastHistory {
+public final class RiwayatPesan {
     public record Entry(Instant time,String text) {}
     private final Deque<Entry> entries=new ArrayDeque<>();
     public synchronized void add(String text) {

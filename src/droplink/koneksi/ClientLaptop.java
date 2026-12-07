@@ -1,7 +1,7 @@
-package droplink.jaringan;
+package droplink.koneksi;
 
-import droplink.koleksi.TransferManager;
-import droplink.teks.FileNames;
+import droplink.model.DaftarTransfer;
+import droplink.util.ValidasiFile;
 import java.io.*;
 import java.net.*;
 import java.nio.file.*;
@@ -9,7 +9,7 @@ import java.util.*;
 import static java.nio.charset.StandardCharsets.UTF_8;
 
 /** One native client connected to one DropLink host. Used off the Swing thread. */
-public final class DesktopClient implements ClipboardChannel {
+public final class ClientLaptop implements DataClipboard {
     public record Item(UUID id, String name) {
         @Override public String toString() { return name; }
     }
@@ -20,7 +20,7 @@ public final class DesktopClient implements ClipboardChannel {
     private final String deviceName;
     private volatile String cookie = "";
 
-    public DesktopClient(String link) {
+    public ClientLaptop(String link) {
         String name;
         try {name=InetAddress.getLocalHost().getHostName();} catch(UnknownHostException e) {name="Laptop";}
         deviceName=name.replaceAll("[^A-Za-z0-9._ -]","_");
@@ -101,8 +101,8 @@ public final class DesktopClient implements ClipboardChannel {
         } finally { c.disconnect(); }
     }
 
-    public Path download(Item item, Path folder, TransferManager manager) throws IOException {
-        FileNames.validate(item.name());
+    public Path download(Item item, Path folder, DaftarTransfer manager) throws IOException {
+        ValidasiFile.validate(item.name());
         Files.createDirectories(folder);
         var c=open("/download?id="+item.id());
         try {
@@ -129,13 +129,13 @@ public final class DesktopClient implements ClipboardChannel {
         var c=open("/api/clipboard");
         try {
             require(c,200);
-            try(var in=c.getInputStream()) {return new String(in.readNBytes(LocalServer.CLIP_LIMIT),UTF_8);}
+            try(var in=c.getInputStream()) {return new String(in.readNBytes(ServerLokal.CLIP_LIMIT),UTF_8);}
         } finally { c.disconnect(); }
     }
 
     public void shareText(String value) throws IOException {
         byte[] bytes=value.getBytes(UTF_8);
-        if(bytes.length>LocalServer.CLIP_LIMIT) throw new IOException("Batas clipboard 64 KiB");
+        if(bytes.length>ServerLokal.CLIP_LIMIT) throw new IOException("Batas clipboard 64 KiB");
         var c=open("/api/clipboard/send");
         try {post(c,bytes);require(c,200);} finally {c.disconnect();}
     }
@@ -164,8 +164,8 @@ public final class DesktopClient implements ClipboardChannel {
             if(generation==null) throw new IOException("Host tidak mendukung sinkronisasi clipboard.");
             long revision=Long.parseLong(c.getHeaderField("X-DropLink-Revision"));
             if(text==null) try(var in=c.getInputStream()) {
-                byte[] data=in.readNBytes(LocalServer.CLIP_LIMIT+1);
-                if(data.length>LocalServer.CLIP_LIMIT) throw new IOException("Batas clipboard 64 KiB");
+                byte[] data=in.readNBytes(ServerLokal.CLIP_LIMIT+1);
+                if(data.length>ServerLokal.CLIP_LIMIT) throw new IOException("Batas clipboard 64 KiB");
                 text=new String(data,UTF_8);
             }
             String mode=c.getHeaderField("X-DropLink-Mode");

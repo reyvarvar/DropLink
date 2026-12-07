@@ -1,8 +1,8 @@
-package droplink.teks;
+package droplink.util;
 
 /** Aturan nama file yang dipakai bersama oleh unggahan, unduhan, dan entri ZIP. */
-public final class FileNames {
-    private FileNames() {}
+public final class ValidasiFile {
+    private ValidasiFile() {}
 
     public static String validate(String name) {
         if (name.isBlank() || name.length()>230 || name.matches("(?s).*[/\\\\<>:\"|?*\\p{Cntrl}].*")

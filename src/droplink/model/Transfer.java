@@ -1,4 +1,4 @@
-package droplink.pbo;
+package droplink.model;
 
 import java.io.*;
 import java.nio.file.Path;

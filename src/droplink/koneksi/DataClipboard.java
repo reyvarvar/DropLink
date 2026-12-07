@@ -1,8 +1,8 @@
-package droplink.jaringan;
+package droplink.koneksi;
 
 import java.io.IOException;
 
-public interface ClipboardChannel {
+public interface DataClipboard {
     enum Mode {
         DISABLED("Disabled"), TWO_WAY("Two-Way Sync"), BROADCAST("Broadcast Mode");
         private final String label;

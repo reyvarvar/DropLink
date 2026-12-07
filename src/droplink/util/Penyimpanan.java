@@ -1,15 +1,15 @@
-package droplink.io;
+package droplink.util;
 
-import droplink.pbo.Transfer;
+import droplink.model.Transfer;
 import java.io.*;
 import java.nio.file.*;
 import java.time.Instant;
 import java.util.*;
 import static java.nio.charset.StandardCharsets.UTF_8;
 
-public final class LocalStorage {
+public final class Penyimpanan {
     private final Path dir;
-    public LocalStorage(Path dir) { this.dir = dir; }
+    public Penyimpanan(Path dir) { this.dir = dir; }
 
     public record Settings(String device, String address, int port, Path folder, boolean code,
                            boolean uploads, boolean downloads, long limit, int concurrent) {
