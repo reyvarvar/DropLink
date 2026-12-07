@@ -1,51 +1,44 @@
 package droplink.gui;
 
-import droplink.jaringan.ClipboardChannel;
-import droplink.jaringan.LocalServer;
+import droplink.jaringan.*;
+import droplink.jaringan.ClipboardChannel.Mode;
 import java.awt.Toolkit;
 import java.io.IOException;
 import java.util.function.Consumer;
-import java.util.function.Supplier;
-import javax.swing.JCheckBox;
 
-/** Only one session can monitor the system clipboard in this window. Accessed on the EDT. */
+// Satu clipboard sistem hanya boleh tersambung otomatis ke satu sesi.
 final class ClipboardMode {
-    private ClipboardSync sync;
-    private JCheckBox owner;
+    private ClipboardSync hostWorker,peerWorker;
     private LocalServer host;
+    private boolean automaticPeer;
 
-    JCheckBox toggle(Supplier<ClipboardChannel> session,Consumer<String> notice) {
-        JCheckBox box=new JCheckBox("Sinkronkan teks yang saya salin selama sesi ini");
-        box.setOpaque(false);
-        box.addActionListener(e -> {
-            if(!box.isSelected()) {stop(box);return;}
-            if(owner!=null) {
-                box.setSelected(false);
-                notice.accept("Matikan sinkronisasi pada sesi laptop lain terlebih dahulu.");
-                return;
-            }
-            ClipboardChannel channel=session.get();
-            owner=box;
-            try {
-                if(channel instanceof LocalServer server) {
-                    host=server;
-                    server.enableSync();
-                }
-                sync=new ClipboardSync(Toolkit.getDefaultToolkit().getSystemClipboard(),channel,error -> {
-                    stop(box);notice.accept(error);
-                });
-            } catch(IOException | RuntimeException ex) {
-                stop(box);notice.accept("Clipboard belum tersedia. "+ex.getMessage());
-            }
-        });
-        return box;
+    void startHost(LocalServer server,Mode mode,Consumer<String> failure) throws IOException {
+        stopHost();
+        if(mode==Mode.DISABLED) return;
+        if(automaticPeer) throw new IOException("Matikan sinkronisasi pada sesi laptop lain terlebih dahulu.");
+        host=server;
+        try {
+            host.setMode(mode);
+            hostWorker=new ClipboardSync(Toolkit.getDefaultToolkit().getSystemClipboard(),server,failure);
+        } catch(IOException | RuntimeException e) {stopHost();throw e;}
     }
-
-    void stop(JCheckBox box) {if(owner==box) close();}
-    void close() {
-        if(sync!=null) sync.close();
+    void stopHost() {
+        if(hostWorker!=null) hostWorker.close();
         if(host!=null) host.disableSync();
-        if(owner!=null) owner.setSelected(false);
-        sync=null;host=null;owner=null;
+        hostWorker=null;host=null;
     }
+    void watch(DesktopClient client,Consumer<ClipboardChannel.Value> received,Consumer<String> failure) throws IOException {
+        stopPeer();
+        peerWorker=new ClipboardSync(Toolkit.getDefaultToolkit().getSystemClipboard(),client,false,received,failure);
+    }
+    void automatic(boolean enabled) throws IOException {
+        if(enabled && host!=null) throw new IOException("Matikan sinkronisasi host di laptop ini terlebih dahulu.");
+        if(peerWorker!=null) peerWorker.setAutomatic(enabled);
+        automaticPeer=enabled && peerWorker!=null;
+    }
+    void stopPeer() {
+        if(peerWorker!=null) peerWorker.close();
+        peerWorker=null;automaticPeer=false;
+    }
+    void close() {stopPeer();stopHost();}
 }

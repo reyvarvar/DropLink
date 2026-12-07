@@ -13,12 +13,17 @@ public final class DesktopClient implements ClipboardChannel {
     public record Item(UUID id, String name) {
         @Override public String toString() { return name; }
     }
-    public record Session(String device, boolean uploads, boolean clipboard, List<Item> files) {}
+    public record Session(String device, boolean uploads, boolean clipboard, Mode mode,List<Item> files) {}
 
     private final URI host;
+    private final String clientId=UUID.randomUUID().toString();
+    private final String deviceName;
     private volatile String cookie = "";
 
     public DesktopClient(String link) {
+        String name;
+        try {name=InetAddress.getLocalHost().getHostName();} catch(UnknownHostException e) {name="Laptop";}
+        deviceName=name.replaceAll("[^A-Za-z0-9._ -]","_");
         host = URI.create(link.strip());
         if (!"http".equalsIgnoreCase(host.getScheme()) || host.getHost()==null || host.getUserInfo()!=null ||
             !(host.getPath().isEmpty() || host.getPath().equals("/")) || host.getQuery()!=null || host.getFragment()!=null)
@@ -29,6 +34,8 @@ public final class DesktopClient implements ClipboardChannel {
         var c = (HttpURLConnection)host.resolve(path).toURL().openConnection(Proxy.NO_PROXY);
         c.setInstanceFollowRedirects(false);
         c.setUseCaches(false);
+        c.setRequestProperty("X-DropLink-Client",clientId);
+        c.setRequestProperty("X-DropLink-Name",deviceName);
         c.setConnectTimeout(5000);
         c.setReadTimeout(30000);
         if (!cookie.isEmpty()) c.setRequestProperty("Cookie",cookie);
@@ -78,7 +85,7 @@ public final class DesktopClient implements ClipboardChannel {
                 files.add(new Item(UUID.fromString(key.substring(5)),info.getProperty(key)));
             files.sort(Comparator.comparing(Item::name));
             return new Session(info.getProperty("device"),Boolean.parseBoolean(info.getProperty("uploads")),
-                Boolean.parseBoolean(info.getProperty("clipboard")),List.copyOf(files));
+                Boolean.parseBoolean(info.getProperty("clipboard")),Mode.valueOf(info.getProperty("mode","DISABLED")),List.copyOf(files));
         } finally { c.disconnect(); }
     }
 
@@ -99,6 +106,12 @@ public final class DesktopClient implements ClipboardChannel {
         Files.createDirectories(folder);
         var c=open("/download?id="+item.id());
         try {
+            for(int retry=0;c.getResponseCode()==429 && retry<2;retry++) {
+                c.disconnect();
+                try {Thread.sleep(1000L*(retry+1));}
+                catch(InterruptedException e) {Thread.currentThread().interrupt();throw new InterruptedIOException("Unduhan dibatalkan");}
+                c=open("/download?id="+item.id());
+            }
             require(c,200);
             long size=c.getContentLengthLong();
             if(size<0) throw new IOException("Ukuran file tidak tersedia.");
@@ -127,11 +140,21 @@ public final class DesktopClient implements ClipboardChannel {
         try {post(c,bytes);require(c,200);} finally {c.disconnect();}
     }
 
-    @Override public Value readSync() throws IOException {return syncRequest(null,null);}
-    @Override public Value writeSync(String epoch,String text) throws IOException {return syncRequest(epoch,text);}
-    private Value syncRequest(String epoch,String text) throws IOException {
+    @Override public Value readSync() throws IOException {return syncRequest(null,null,null,false);}
+    @Override public Value writeSync(String epoch,String text) throws IOException {return syncRequest(epoch,text,null,false);}
+    @Override public Value pollSync(Value previous) throws IOException {return syncRequest(null,null,previous,true);}
+    private Value syncRequest(String epoch,String text,Value previous,boolean poll) throws IOException {
         var c=open(text==null ? "/api/desktop/clipboard" : "/api/desktop/clipboard/send");
         try {
+            c.setReadTimeout(4000);
+            if(poll) {
+                c.setRequestProperty("X-DropLink-Poll","1");
+                if(previous!=null) {
+                    c.setRequestProperty("X-DropLink-Epoch",previous.epoch());
+                    c.setRequestProperty("X-DropLink-Revision",Long.toString(previous.revision()));
+                }
+                if(c.getResponseCode()==204 && previous!=null) return previous;
+            }
             if(text!=null) {
                 c.setRequestProperty("X-DropLink-Epoch",epoch);
                 post(c,text.getBytes(UTF_8));
@@ -145,7 +168,8 @@ public final class DesktopClient implements ClipboardChannel {
                 if(data.length>LocalServer.CLIP_LIMIT) throw new IOException("Batas clipboard 64 KiB");
                 text=new String(data,UTF_8);
             }
-            return new Value(generation,revision,text);
+            String mode=c.getHeaderField("X-DropLink-Mode");
+            return new Value(generation,revision,text,mode==null ? Mode.TWO_WAY : Mode.valueOf(mode), "1".equals(c.getHeaderField("X-DropLink-More")));
         } finally {c.disconnect();}
     }
 

@@ -35,7 +35,9 @@ public final class MainFrame extends JFrame {
     private final JLabel status=new JLabel("Siap"), summary=new JLabel(), receive=new JLabel();
     private final JLabel diagnostic=new JLabel("Mulai sesi untuk menguji alamat laptop.");
     private final ClipboardMode clipboardMode=new ClipboardMode();
-    private final JCheckBox hostSync=clipboardMode.toggle(() -> server,this::message);
+    private final JComboBox<ClipboardChannel.Mode> hostSync=new JComboBox<>(ClipboardChannel.Mode.values());
+    private final JLabel online=new JLabel(), modeHelp=new JLabel();
+    private final BroadcastPanel broadcasts=new BroadcastPanel(() -> {if(server!=null) server.history.clear();});
     private final JComboBox<Adapter> adapters=new JComboBox<>();
     private final JTextField device=new JTextField(settings.device(),20), folder=new JTextField(settings.folder().toString(),30);
     private final JSpinner port=number(settings.port(),1,65535), limit=number((int)Math.max(1,settings.limit()>>20),1,1048576),
@@ -72,7 +74,7 @@ public final class MainFrame extends JFrame {
     private long sessionGeneration;
 
     public MainFrame() {
-        super("DropLink — Instant Local File Transfer");
+        super("DropLink — Local File Transfer & Clipboard Sharing");
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
         setSize(1100,720); setLocationByPlatform(true);
         JPanel bar=new JPanel(new BorderLayout());bar.setBackground(INK);
@@ -80,11 +82,11 @@ public final class MainFrame extends JFrame {
         JLabel logo=title("DropLink",23); logo.setIcon(StudioStyle.logo());logo.setIconTextGap(10);logo.setForeground(Color.WHITE);
         bar.add(logo,BorderLayout.WEST);
         JPanel tabs=new JPanel(new FlowLayout(FlowLayout.RIGHT,6,0));tabs.setOpaque(false);
-        for(String name:List.of("Kirim","Terima")){
-            JButton tab=button(name,() -> showPage(name));navigation.put(name,tab);tabs.add(tab);
+        for(String name:List.of("Kirim","Clipboard")){
+            JButton tab=button(name.equals("Kirim") ? "File Transfer" : "Clipboard Sharing",() -> showPage(name));navigation.put(name,tab);tabs.add(tab);
         }
         JPopupMenu menu=new JPopupMenu();
-        for(String name:List.of("Laptop lain","Clipboard","Riwayat","Pengaturan","Status jaringan")){
+        for(String name:List.of("Laptop lain","Riwayat","Pengaturan","Status jaringan")){
             JMenuItem item=new JMenuItem(name);item.addActionListener(e -> showPage(name));menu.add(item);
         }
         JButton more=StudioStyle.button("Lainnya");
@@ -141,7 +143,7 @@ public final class MainFrame extends JFrame {
     private void showPage(String name) {
         pageName=name; cards.show(pages,name);
         navigation.forEach((key,b) -> {
-            boolean selected=key.equals(name) || (key.equals("Lainnya") && !navigation.containsKey(name));
+            boolean selected=key.equals(name) || (name.equals("Terima") ? key.equals("Kirim") : key.equals("Lainnya") && !navigation.containsKey(name));
             b.setBackground(selected ? new Color(0x384866) : INK);
             b.setForeground(selected ? Color.WHITE : new Color(0xcbd5e1));
         });
@@ -242,12 +244,13 @@ public final class MainFrame extends JFrame {
     private boolean stop() {
         if(server!=null && !manager.active().isEmpty() && !confirm("Hentikan sesi dan batalkan transfer aktif?")) return false;
         sessionGeneration++;
-        if(server!=null) { clipboardMode.stop(hostSync);server.close(); server=null; diagnostic.setText("Mulai sesi untuk menguji alamat laptop."); manager.clear(); refreshFiles(); shared.setText(""); draft.setText(""); update(); message("Sesi dihentikan."); }
+        if(server!=null) { clipboardMode.stopHost();server.close(); server=null; hostSync.setSelectedItem(ClipboardChannel.Mode.DISABLED);broadcasts.showEntries(List.of()); diagnostic.setText("Mulai sesi untuk menguji alamat laptop."); manager.clear(); refreshFiles(); shared.setText(""); draft.setText(""); update(); message("Sesi dihentikan."); }
         return true;
     }
     private boolean confirm(String msg) {return JOptionPane.showConfirmDialog(this,msg,"DropLink",JOptionPane.YES_NO_OPTION)==JOptionPane.YES_OPTION;}
     private void send() {
         JPanel p=page("Kirim","Kirim file ke perangkat lain","Gunakan Wi-Fi yang sama. File pilihanmu langsung tersedia untuk diunduh.");
+        row(p,button("Terima file",() -> showPage("Terima")));
         addConnectionCard(p,true);
         pickFiles=button("Pilih file untuk dibagikan",this::choose);
         pickFiles.setFont(pickFiles.getFont().deriveFont(Font.BOLD,17f));
@@ -344,6 +347,7 @@ public final class MainFrame extends JFrame {
     }
     private void receive() {
         JPanel p=page("Terima","Terima file dari HP","Izinkan unggah, lalu pilih file atau media dari halaman Kirim di HP.");
+        row(p,button("Kirim file",() -> showPage("Kirim")));
         addConnectionCard(p,false);row(p,acceptFiles);row(p,receive); row(p,button("Buka folder",() -> {
             Files.createDirectories(settings.folder()); Desktop.getDesktop().open(settings.folder().toFile());
         }),button("Buka file",() -> open(incoming,arrivals,false)));
@@ -352,13 +356,31 @@ public final class MainFrame extends JFrame {
     private void clipboardPage() {
         JPanel p=page("Clipboard","Clipboard bersama","Teks dibagikan ke perangkat dalam sesi berkode. Batas 64 KiB.");
         addConnectionCard(p,false);
-        row(p,hostSync);
+        row(p,new JLabel("Mode host"),hostSync,online,button("Perangkat aktif",this::showDevices));
+        row(p,modeHelp);
+        hostSync.addActionListener(e -> {
+            if(server==null || server.mode()==hostSync.getSelectedItem()) return;
+            try {
+                clipboardMode.startHost(server,(ClipboardChannel.Mode)hostSync.getSelectedItem(),error -> {
+                    clipboardMode.stopHost();hostSync.setSelectedItem(ClipboardChannel.Mode.DISABLED);message(error);
+                });
+            } catch(Exception ex) {hostSync.setSelectedItem(server.mode());message(ex.getMessage());}
+        });
+        p.add(broadcasts);
         shared.setEditable(false); shared.setLineWrap(true); draft.setLineWrap(true);
         row(p,new JLabel("Teks terakhir dalam sesi")); p.add(new JScrollPane(shared));
         row(p,button("Salin ke laptop",() -> {requireClip();copy(shared.getText());}));
         row(p,new JLabel("Teks untuk dibagikan")); p.add(new JScrollPane(draft));
         row(p,button("Tempel dari laptop",() -> draft.setText((String)Toolkit.getDefaultToolkit().getSystemClipboard().getData(DataFlavor.stringFlavor))),
             button("Bagikan teks",() -> {requireClip();server.shareText(draft.getText());update();message("Teks dibagikan.");}));
+    }
+    private void showDevices() {
+        if(server==null) {message("Mulai sesi untuk melihat perangkat.");return;}
+        var devices=server.activeDevices();
+        var rows=table("Nama","IP","Terakhir aktif","Status");
+        var clock=DateTimeFormatter.ofPattern("HH:mm:ss").withZone(ZoneId.systemDefault());
+        for(var d:devices) rows.addRow(new Object[]{d.name(),d.ip(),clock.format(Instant.ofEpochMilli(d.lastSeen())),"Aktif"});
+        JOptionPane.showMessageDialog(this,grid(new JTable(rows)),"Perangkat aktif ("+devices.size()+")",JOptionPane.PLAIN_MESSAGE);
     }
     private void requireClip() { if(server==null || !settings.code()) throw new IllegalStateException("Mulai sesi dengan kode akses untuk berbagi teks."); }
     private void history(){
@@ -411,6 +433,18 @@ public final class MainFrame extends JFrame {
     private void update(){
         boolean live=server!=null;
         hostSync.setEnabled(live && settings.code());
+        if(pageName.equals("Clipboard")) {
+            online.setText((live ? server.activeDevices().size() : 0)+" klien aktif");
+            var mode=live ? server.mode() : ClipboardChannel.Mode.DISABLED;
+            modeHelp.setText(switch(mode) {
+                case DISABLED -> "Mode manual. Pilih Broadcast Mode untuk membagikan setiap teks baru yang Anda salin.";
+                case BROADCAST -> "Setiap teks baru yang Anda salin akan dibagikan ke semua penerima di sesi ini.";
+                case TWO_WAY -> "Teks yang disalin pada laptop yang ikut sinkronisasi dibagikan ke sesi ini.";
+            });
+            var entries=live ? server.history.entries() : List.<BroadcastHistory.Entry>of();
+            broadcasts.setVisible(mode==ClipboardChannel.Mode.BROADCAST || !entries.isEmpty());
+            broadcasts.showEntries(entries);
+        }
         if(previouslyLive!=live){previouslyLive=live;refreshFiles();}
         for(ConnectionCard card:connectionCards) card.refresh();
         sendResult.putClientProperty("html.disable",true);
@@ -423,7 +457,7 @@ public final class MainFrame extends JFrame {
         summary.setText(settings.device()+"   ·   "+manager.files().size()+" file dipilih   ·   "+manager.active().size()+" transfer aktif");
         acceptFiles.setVisible(!live || !server.uploadsAllowed());
         receive.setText("Folder penerimaan: "+settings.folder());
-        if(pageName.equals("Clipboard") && live && !shared.getText().equals(server.clipboard())) shared.setText(server.clipboard());
+        if(pageName.equals("Clipboard") && live && !shared.getText().equals(server.displayText())) shared.setText(server.displayText());
         boolean receiving=pageName.equals("Terima");
         JPanel container=receiving ? incomingTransfers : homeTransfers;
         if(active.getParent()!=container) {container.add(active);container.revalidate();}
